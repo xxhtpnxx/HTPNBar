@@ -8,7 +8,35 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Mỗi màn hình chỉnh riêng, không ảnh hưởng nhau. Dùng khi các mục bị đè hoặc bị góc màn hình che.</string>
+			<string>Bật thì màn hình đó dùng luôn vị trí của Màn hình chính, chỉ cần chỉnh một lần ở mục 1. Màn hình khoá còn hiện giờ, dấu | và thứ trên thanh trạng thái giống màn hình chính.</string>
+			<key>label</key>
+			<string>Dùng chung</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>lockSame</string>
+			<key>label</key>
+			<string>Màn hình khoá giống màn hình chính</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>appSame</string>
+			<key>label</key>
+			<string>Trong ứng dụng giống màn hình chính</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Tắt công tắc ở trên thì màn hình đó chỉnh riêng ở đây. Dùng khi các mục bị đè hoặc bị góc màn hình che.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

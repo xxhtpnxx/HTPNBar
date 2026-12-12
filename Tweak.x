@@ -30,6 +30,7 @@ static uint64_t gS[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
+static char kLockTimeKey, kAnchorKey;
 static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey, kSigSetKey, kNetBadgeKey;
 
 #define ON (gS[S_ENABLED] != 0)
@@ -87,11 +88,19 @@ static BOOL HTPNIsCC(UIView *v) {
 #define SBON(sb) (ON && !HTPNIsCC(sb))
 
 // Do lech len/xuong (buoc 0.1 diem) cua mot phan tren mot man hinh
+// Man hinh khoa / trong app "giong man hinh chinh" thi dung chung vi tri cua man hinh chinh
+static int HTPNEffScreen(int screen) {
+    if ((screen == 1 && gS[S_LOCKSAME]) || (screen == 2 && gS[S_APPSAME])) return 0;
+    return screen;
+}
+
 static CGFloat HTPNOffK(int screen, int kind) {
+    screen = HTPNEffScreen(screen);
     return (CGFloat)((long long)gS[S_OFF_FIRST + screen * OFF_COUNT + kind] - kHTPNBias) / 10.0;
 }
 // Do lech trai/phai (buoc 0.1 diem)
 static CGFloat HTPNOffXK(int screen, int kind) {
+    screen = HTPNEffScreen(screen);
     return (CGFloat)((long long)gS[S_OFFX_FIRST + screen * OFF_COUNT + kind] - kHTPNBias) / 10.0;
 }
 static CGFloat HTPNClamp(uint64_t v, CGFloat lo, CGFloat hi) { return MAX(lo, MIN(hi, (CGFloat)v)); }
@@ -336,7 +345,12 @@ static void HTPNCollectIcons(void) {
 static NSTimer *gInfoTimer = nil, *gSpeedTimer = nil, *gIconTimer = nil;
 static BOOL gScreenOff = NO;
 
+static NSTimer *gMinuteTimer = nil;
+
+static void HTPNRefreshAll(void);
+
 static void HTPNStopTimers(void) {
+    [gMinuteTimer invalidate]; gMinuteTimer = nil;
     [gInfoTimer invalidate]; gInfoTimer = nil;
     [gSpeedTimer invalidate]; gSpeedTimer = nil;
     [gIconTimer invalidate]; gIconTimer = nil;
@@ -347,6 +361,14 @@ static void HTPNStartTimers(void) {
     HTPNCollect();
     gInfoTimer = [NSTimer scheduledTimerWithTimeInterval:60 repeats:YES block:^(NSTimer *t) { HTPNCollect(); }];
     gInfoTimer.tolerance = 10;
+    // Moi dau phut ve lai (gio tu hien o man hinh khoa)
+    NSTimeInterval now = [NSDate date].timeIntervalSinceReferenceDate;
+    NSDate *next = [NSDate dateWithTimeIntervalSinceReferenceDate:floor(now / 60) * 60 + 60.2];
+    gMinuteTimer = [[NSTimer alloc] initWithFireDate:next interval:60 repeats:YES block:^(NSTimer *t) {
+        if (gS[S_LOCKSAME]) HTPNRefreshAll();
+    }];
+    gMinuteTimer.tolerance = 0.5;
+    [[NSRunLoop mainRunLoop] addTimer:gMinuteTimer forMode:NSRunLoopCommonModes];
     if (!ON) return;
     if (gS[S_SPDPOS] != 0) {
         gLastT = 0;
@@ -1027,11 +1049,10 @@ static BOOL HTPNTimeVisible(UIView *tv) {
 }
 
 // Cum [Thu][|][Gio]: thu va dau | la nhan rieng; tra ve so diem day gio sang phai de ca cum van can giua
-static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
+static CGFloat HTPNUpdateWeekday(UIView *sb, int scr, UIView *tv) {
     UILabel *l = HTPNAssocLabel(sb, &kWeekdayKey);
     UILabel *sep = HTPNAssocLabel(sb, &kSepKey);
-    UIView *tv = HTPNFindTime(sb);
-    BOOL show = SBON(sb) && gS[S_WEEKDAY] && HTPNTimeVisible(tv) && sb.bounds.size.height >= 44;
+    BOOL show = SBON(sb) && gS[S_WEEKDAY] && tv && !tv.hidden && sb.bounds.size.height >= 44;
     BOOL showSep = show && gS[S_SEPON];
     l.hidden = !show;
     sep.hidden = !showSep;
@@ -1060,6 +1081,38 @@ static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
     return half;
 }
 
+// Man hinh khoa "giong man hinh chinh": tu hien gio tai cho gio cua man hinh chinh (iOS da an gio o day)
+static UILabel *HTPNUpdateLockTime(UIView *sb, int scr) {
+    UILabel *l = HTPNAssocLabel(sb, &kLockTimeKey);
+    UIView *tv = HTPNFindTime(sb);
+    BOOL show = SBON(sb) && gS[S_LOCKSAME] && scr == 1 && sb.bounds.size.height >= 44;
+    l.hidden = !show;
+    if (!show) return nil;
+    UILabel *t = (UILabel *)tv;
+    UIFont *f = (t && t.font) ? t.font : [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+    if (HTPN_TIME_CUSTOM) f = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(f.pointSize), gS[S_TIMEWEIGHT]);
+    static NSDateFormatter *df = nil;
+    if (!df) { df = [NSDateFormatter new]; df.dateFormat = @"H:mm"; }
+    l.font = f;
+    l.textColor = gS[S_TIMECOLORON] ? HTPNColor(gS[S_TIMECOLOR]) : UIColor.whiteColor;
+    l.text = [df stringFromDate:[NSDate date]];
+    l.transform = CGAffineTransformIdentity;
+    [l sizeToFit];
+    CGSize sz = l.bounds.size;
+    CGPoint c;
+    if (tv) {
+        CGRect r = HTPNRawRect(tv, sb);
+        c = CGPointMake(CGRectGetMidX(r), CGRectGetMidY(r));
+    } else {
+        // Chua co view gio: dat giua khoang trong phia tren hang o ben trai
+        UIView *left = objc_getAssociatedObject(sb, &kLeftKey);
+        CGFloat bottom = left ? CGRectGetMinY(left.frame) : sb.bounds.size.height - 16;
+        c = CGPointMake(left ? CGRectGetMidX(left.frame) : 60, bottom / 2 + 4);
+    }
+    l.frame = CGRectMake(c.x - sz.width / 2, c.y - sz.height / 2, sz.width, sz.height);
+    return l;
+}
+
 static void HTPNUpdateSpeedLabel(UIView *sb) {
     UILabel *l = HTPNAssocLabel(sb, &kSpeedKey);
     BOOL show = SBON(sb) && gS[S_SPDPOS] == 1 && sb.bounds.size.height >= 44;
@@ -1073,10 +1126,10 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
     if (gS[S_SPDSPLIT] && gS[S_SPDFMT] == 1) l.attributedText = HTPNSpeedAttr(l.font, HTPNColor(gS[S_SPDCOLOR]));
     else l.textColor = HTPNPaint(S_SPDCOLOR, s);
     // Dat chinh giua phia tren gio de khong bi goc man hinh cat
-    UIView *tv = HTPNFindTime(sb);
+    UIView *tv = objc_getAssociatedObject(sb, &kAnchorKey);
     CGFloat y;
     CGFloat cx = 60;
-    if (HTPNTimeVisible(tv)) {
+    if (tv && !tv.hidden) {
         CGRect r = HTPNRawRect(tv, sb);
         cx = CGRectGetMidX(r);
         y = MAX(0, CGRectGetMinY(r) - s.height + 1);
@@ -1192,7 +1245,12 @@ static void HTPNLayoutStatusBar(UIView *sb) {
     int scr = HTPNScreenOf(sb);
     CGFloat shift = HTPNUpdateBattery(sb);
     objc_setAssociatedObject(sb, &kShiftKey, @(shift), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    CGFloat tdx = HTPNUpdateWeekday(sb, scr);
+    UIView *tv = HTPNFindTime(sb);
+    UILabel *lockTime = HTPNUpdateLockTime(sb, scr);
+    UIView *anchor = HTPNTimeVisible(tv) ? tv : lockTime;
+    objc_setAssociatedObject(sb, &kAnchorKey, anchor, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    CGFloat tdx = HTPNUpdateWeekday(sb, scr, anchor);
+    if (lockTime) HTPNShift(lockTime, tdx + HTPNOffXK(scr, OFF_TIME), HTPNOffK(scr, OFF_TIME));
     for (UIView *g in [objc_getAssociatedObject(sb, &kSigSetKey) allObjects]) g.hidden = YES;
     if (SBON(sb)) HTPNWalk(sb, shift, scr, tdx);
     HTPNUpdateSpeedLabel(sb);
