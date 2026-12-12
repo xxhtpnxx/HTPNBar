@@ -40,7 +40,19 @@ static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIcon
 
 static void HTPNReadAll(void) { for (int i = 0; i < S_COUNT; i++) gS[i] = HTPNGetState(i); }
 static void HTPNSetLocal(int i, uint64_t v) { gS[i] = v; HTPNSetState(i, v); }
-static CGFloat HTPNOff(int i) { return (CGFloat)((long long)gS[i] - kHTPNBias); }
+// Man hinh cua status bar: 0 man hinh chinh, 1 man hinh khoa, 2 trong app
+static int HTPNScreenOf(UIView *v) {
+    if (!gIsSB) return 2;
+    for (UIView *p = v; p; p = p.superview) {
+        NSString *n = NSStringFromClass(p.class);
+        if ([n containsString:@"CoverSheet"] || [n containsString:@"DashBoard"]) return 1;
+    }
+    return 0;
+}
+// Do lech len/xuong (buoc 0.1 diem) cua mot phan tren mot man hinh
+static CGFloat HTPNOffK(int screen, int kind) {
+    return (CGFloat)((long long)gS[S_OFF_FIRST + screen * 7 + kind] - kHTPNBias) / 10.0;
+}
 static CGFloat HTPNClamp(uint64_t v, CGFloat lo, CGFloat hi) { return MAX(lo, MIN(hi, (CGFloat)v)); }
 
 static UIColor *HTPNColor(uint64_t c) {
@@ -306,16 +318,6 @@ static BOOL HTPNInStatusBar(UIView *v) {
     return NO;
 }
 
-static UIView *HTPNFind(UIView *root, Class cls) {
-    if (!cls) return nil;
-    for (UIView *s in root.subviews) {
-        if ([s isKindOfClass:cls]) return s;
-        UIView *r = HTPNFind(s, cls);
-        if (r) return r;
-    }
-    return nil;
-}
-
 static void HTPNFindAll(UIView *root, Class cls, NSMutableArray *out) {
     if (!cls) return;
     for (UIView *s in root.subviews) {
@@ -499,7 +501,7 @@ static UIColor *HTPNBatteryColor(void) {
     CGFloat h = self.pillHeight > 0 ? self.pillHeight : 14;
     CGFloat margin = HTPNClamp(gS[S_MARGIN], 0, 60);
     CGFloat x = self.rightSide ? b.size.width - margin - w : margin;
-    CGFloat y = b.size.height - h - 1 + HTPNOff(self.rightSide ? S_OFF_RIGHT : S_OFF_LEFT);
+    CGFloat y = b.size.height - h - 1 + HTPNOffK(HTPNScreenOf(sb), self.rightSide ? OFF_RIGHT : OFF_LEFT);
     self.frame = CGRectMake(x, y, w, h);
 }
 
@@ -717,7 +719,7 @@ static void HTPNUpdateIcons(UIView *sb) {
     }
     CGSize s = box.bounds.size;
     CGFloat margin = HTPNClamp(gS[S_MARGIN], 0, 60);
-    box.frame = CGRectMake(sb.bounds.size.width - margin - s.width, 2 + HTPNOff(S_OFF_ICONS), s.width, s.height);
+    box.frame = CGRectMake(sb.bounds.size.width - margin - s.width, 2 + HTPNOffK(HTPNScreenOf(sb), OFF_ICONS), s.width, s.height);
 }
 
 #pragma mark - Ap dung vao status bar
@@ -746,11 +748,11 @@ static void HTPNStyleBattery(UIView *bv) {
     HTPNSetColorProp(bv, @"fillColor", c);
     HTPNSetColorProp(bv, @"bodyColor", [c colorWithAlphaComponent:0.4]);
     HTPNSetColorProp(bv, @"pinColor", [c colorWithAlphaComponent:0.4]);
-    HTPNShift(bv, 0, HTPNOff(S_OFF_BATT));
+    HTPNShift(bv, 0, HTPNOffK(HTPNScreenOf(bv), OFF_BATT));
 }
 
 // dx: so diem day cum song / Wi-Fi / 5G sang trai de nhuong cho pin (khong de pin de len)
-static void HTPNWalk(UIView *root, CGFloat dx) {
+static void HTPNWalk(UIView *root, CGFloat dx, int scr) {
     static Class sigCls = nil, strCls = nil, batCls = nil;
     if (!sigCls) sigCls = objc_getClass("_UIStatusBarSignalView");
     if (!strCls) strCls = objc_getClass("_UIStatusBarStringView");
@@ -761,22 +763,22 @@ static void HTPNWalk(UIView *root, CGFloat dx) {
         } else if (sigCls && [v isKindOfClass:sigCls]) {
             HTPNSetColorProp(v, @"activeColor", HTPNPaint(S_SIGNAL, v.bounds.size));
             HTPNSetColorProp(v, @"inactiveColor", [HTPNColor(gS[S_SIGNAL]) colorWithAlphaComponent:0.3]);
-            HTPNShift(v, -dx, HTPNOff(S_OFF_SIGNAL));
+            HTPNShift(v, -dx, HTPNOffK(scr, OFF_SIGNAL));
         } else if (strCls && [v isKindOfClass:strCls]) {
             UILabel *l = (UILabel *)v;
             if (HTPNIsNetType(l.text)) {
                 UIColor *c = HTPNPaint(S_NET, l.bounds.size);
                 if (![l.textColor isEqual:c]) l.textColor = c;
-                HTPNShift(v, -dx, HTPNOff(S_OFF_SIGNAL));
+                HTPNShift(v, -dx, HTPNOffK(scr, OFF_SIGNAL));
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
-                HTPNShift(v, 0, HTPNOff(S_OFF_TIME));
+                HTPNShift(v, 0, HTPNOffK(scr, OFF_TIME));
                 if (gS[S_TIMEFONT]) {
                     UIFont *t = HTPNFont(gS[S_TIMEFONT], l.font.pointSize, UIFontWeightSemibold);
                     if (![l.font.fontName isEqual:t.fontName]) l.font = t;
                 }
             }
         }
-        HTPNWalk(v, dx);
+        HTPNWalk(v, dx, scr);
     }
 }
 
@@ -798,7 +800,7 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
         cx = CGRectGetMidX(r);
         top = CGRectGetMinY(r);
     }
-    CGFloat y = MAX(0, top - s.height + 1) + HTPNOff(S_OFF_SPEED);
+    CGFloat y = MAX(0, top - s.height + 1) + HTPNOffK(HTPNScreenOf(sb), OFF_SPEED);
     l.frame = CGRectMake(MAX(4, cx - s.width / 2), y, s.width, s.height);
 }
 
@@ -820,7 +822,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
     UIColor *c = HTPNBatteryColor();
     BOOL charging = UIDevice.currentDevice.batteryState == UIDeviceBatteryStateCharging;
     CGRect r = [bv.superview convertRect:bv.frame toView:sb];
-    CGFloat right = CGRectGetMaxX(r), midY = CGRectGetMidY(r) + HTPNOff(S_OFF_BATT);
+    CGFloat right = CGRectGetMaxX(r), midY = CGRectGetMidY(r) + HTPNOffK(HTPNScreenOf(sb), OFF_BATT);
     CGFloat used = 0;
 
     BOOL hasGlyph = mode >= 2 && mode <= 6;
@@ -891,7 +893,7 @@ static void HTPNLayoutStatusBar(UIView *sb) {
     [right place];
     CGFloat shift = HTPNUpdateBattery(sb);
     objc_setAssociatedObject(sb, &kShiftKey, @(shift), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (ON) HTPNWalk(sb, shift);
+    if (ON) HTPNWalk(sb, shift, HTPNScreenOf(sb));
     HTPNUpdateSpeedLabel(sb);
     HTPNUpdateIcons(sb);
 }
