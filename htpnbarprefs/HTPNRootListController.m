@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <Preferences/PSListController.h>
 #import <Preferences/PSSpecifier.h>
+#import <Preferences/PSTableCell.h>
 #import <objc/message.h>
 #include <spawn.h>
 #import "../HTPNShared.h"
@@ -398,6 +399,82 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     if (self.hexField.isFirstResponder) [self textFieldShouldReturn:self.hexField];
     if (self.onSave) self.onSave([self.colors copy], self.count);
     [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+@end
+
+#pragma mark - Dong chinh vi tri: nut -/+ buoc 0.1, nut -1/+1
+
+@interface HTPNStepperCell : PSTableCell
+@property (nonatomic, strong) UIStepper *stepper;
+@property (nonatomic, strong) UILabel *valueLabel;
+@end
+
+@implementation HTPNStepperCell
+
+- (UIButton *)jump:(double)delta {
+    UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
+    [b setTitle:delta > 0 ? @"+1" : @"\u22121" forState:UIControlStateNormal];
+    b.titleLabel.font = [UIFont monospacedDigitSystemFontOfSize:15 weight:UIFontWeightSemibold];
+    b.frame = CGRectMake(0, 0, 34, 32);
+    __weak typeof(self) ws = self;
+    [b addAction:[UIAction actionWithHandler:^(UIAction *a) {
+        ws.stepper.value = MAX(ws.stepper.minimumValue, MIN(ws.stepper.maximumValue, ws.stepper.value + delta));
+        [ws changed];
+    }] forControlEvents:UIControlEventTouchUpInside];
+    return b;
+}
+
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)rid specifier:(PSSpecifier *)spec {
+    if ((self = [super initWithStyle:UITableViewCellStyleDefault reuseIdentifier:rid specifier:spec])) {
+        self.selectionStyle = UITableViewCellSelectionStyleNone;
+        _stepper = [UIStepper new];
+        _stepper.minimumValue = -10;
+        _stepper.maximumValue = 10;
+        _stepper.stepValue = 0.1;
+        _stepper.autorepeat = YES;
+        __weak typeof(self) ws = self;
+        [_stepper addAction:[UIAction actionWithHandler:^(UIAction *a) { [ws changed]; }] forControlEvents:UIControlEventValueChanged];
+        _valueLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 50, 32)];
+        _valueLabel.font = [UIFont monospacedDigitSystemFontOfSize:17 weight:UIFontWeightSemibold];
+        _valueLabel.textAlignment = NSTextAlignmentCenter;
+
+        UIButton *minus = [self jump:-1], *plus = [self jump:1];
+        CGSize ss = _stepper.intrinsicContentSize;
+        UIView *box = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 34 + 50 + 34 + 6 + ss.width, 32)];
+        minus.frame = CGRectMake(0, 0, 34, 32);
+        _valueLabel.frame = CGRectMake(34, 0, 50, 32);
+        plus.frame = CGRectMake(84, 0, 34, 32);
+        _stepper.frame = CGRectMake(124, (32 - ss.height) / 2, ss.width, ss.height);
+        [box addSubview:minus];
+        [box addSubview:_valueLabel];
+        [box addSubview:plus];
+        [box addSubview:_stepper];
+        self.accessoryView = box;
+    }
+    return self;
+}
+
+- (void)refreshCellContentsWithSpecifier:(PSSpecifier *)spec {
+    [super refreshCellContentsWithSpecifier:spec];
+    id v = [spec.target respondsToSelector:@selector(readPreferenceValue:)] ? [spec.target readPreferenceValue:spec] : nil;
+    self.stepper.value = [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : 0;
+    [self updateLabel];
+}
+
+- (void)updateLabel {
+    double d = round(self.stepper.value * 10) / 10;
+    self.valueLabel.text = fabs(d) < 0.05 ? @"0.0" : [NSString stringWithFormat:@"%.1f", d];
+    self.valueLabel.textColor = fabs(d) < 0.05 ? UIColor.secondaryLabelColor : UIColor.labelColor;
+}
+
+- (void)changed {
+    double d = round(self.stepper.value * 10) / 10;
+    self.stepper.value = d;
+    [self updateLabel];
+    PSSpecifier *spec = self.specifier;
+    if ([spec.target respondsToSelector:@selector(setPreferenceValue:specifier:)])
+        [spec.target setPreferenceValue:@(d) specifier:spec];
 }
 
 @end

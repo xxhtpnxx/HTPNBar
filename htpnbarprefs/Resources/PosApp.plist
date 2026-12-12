@@ -12,21 +12,15 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
 			<key>default</key>
 			<integer>0</integer>
-			<key>isSegmented</key>
-			<true/>
 			<key>key</key>
 			<string>appLeft</string>
-			<key>max</key>
-			<integer>10</integer>
-			<key>min</key>
-			<integer>-10</integer>
-			<key>segmentCount</key>
-			<integer>200</integer>
-			<key>showValue</key>
-			<true/>
+			<key>label</key>
+			<string>Vị trí</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -36,21 +30,15 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
 			<key>default</key>
 			<integer>0</integer>
-			<key>isSegmented</key>
-			<true/>
 			<key>key</key>
 			<string>appRight</string>
-			<key>max</key>
-			<integer>10</integer>
-			<key>min</key>
-			<integer>-10</integer>
-			<key>segmentCount</key>
-			<integer>200</integer>
-			<key>showValue</key>
-			<true/>
+			<key>label</key>
+			<string>Vị trí</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -60,21 +48,15 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
 			<key>default</key>
 			<integer>0</integer>
-			<key>isSegmented</key>
-			<true/>
 			<key>key</key>
 			<string>appIcons</string>
-			<key>max</key>
-			<integer>10</integer>
-			<key>min</key>
-			<integer>-10</integer>
-			<key>segmentCount</key>
-			<integer>200</integer>
-			<key>showValue</key>
-			<true/>
+			<key>label</key>
+			<string>Vị trí</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -84,21 +66,15 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
 			<key>default</key>
 			<integer>0</integer>
-			<key>isSegmented</key>
-			<true/>
 			<key>key</key>
 			<string>appSpeed</string>
-			<key>max</key>
-			<integer>10</integer>
-			<key>min</key>
-			<integer>-10</integer>
-			<key>segmentCount</key>
-			<integer>200</integer>
-			<key>showValue</key>
-			<true/>
+			<key>label</key>
+			<string>Vị trí</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -108,21 +84,15 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
 			<key>default</key>
 			<integer>0</integer>
-			<key>isSegmented</key>
-			<true/>
 			<key>key</key>
 			<string>appBattery</string>
-			<key>max</key>
-			<integer>10</integer>
-			<key>min</key>
-			<integer>-10</integer>
-			<key>segmentCount</key>
-			<integer>200</integer>
-			<key>showValue</key>
-			<true/>
+			<key>label</key>
+			<string>Vị trí</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -132,47 +102,35 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
 			<key>default</key>
 			<integer>0</integer>
-			<key>isSegmented</key>
-			<true/>
 			<key>key</key>
 			<string>appTime</string>
-			<key>max</key>
-			<integer>10</integer>
-			<key>min</key>
-			<integer>-10</integer>
-			<key>segmentCount</key>
-			<integer>200</integer>
-			<key>showValue</key>
-			<true/>
+			<key>label</key>
+			<string>Vị trí</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Số âm là kéo lên, số dương là kéo xuống. Mỗi bước 0,1 điểm (ví dụ 1,1 hay −2,3).</string>
+			<string>Số âm là kéo lên, số dương là kéo xuống. Nút − / + đổi 0,1 điểm mỗi lần (ví dụ −1.1, −1.2), giữ nút để chạy nhanh. Nút −1 / +1 nhảy 1 điểm.</string>
 			<key>label</key>
 			<string>3.7 · Sóng và 5G</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSliderCell</string>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
 			<key>default</key>
 			<integer>0</integer>
-			<key>isSegmented</key>
-			<true/>
 			<key>key</key>
 			<string>appSignal</string>
-			<key>max</key>
-			<integer>10</integer>
-			<key>min</key>
-			<integer>-10</integer>
-			<key>segmentCount</key>
-			<integer>200</integer>
-			<key>showValue</key>
-			<true/>
+			<key>label</key>
+			<string>Vị trí</string>
 		</dict>
 	</array>
 	<key>title</key>
