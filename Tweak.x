@@ -385,7 +385,8 @@ static UIView *HTPNFindTime(UIView *root) {
     return nil;
 }
 
-#define HTPN_TIME_CUSTOM (gS[S_TIMEFONT] != 0 || gS[S_TIMEWEIGHT] != 5)
+#define HTPN_TIME_CUSTOM (gS[S_TIMEFONT] != 0 || gS[S_TIMEWEIGHT] != 5 || gS[S_TIMESIZE] != 0)
+#define HTPN_TIME_PT(orig) (gS[S_TIMESIZE] > 0 ? MIN(40, (CGFloat)gS[S_TIMESIZE]) : (orig))
 
 static BOOL HTPNIsTime(NSString *s) {
     if (![s isKindOfClass:NSString.class]) return NO;
@@ -932,8 +933,9 @@ static void HTPNUpdateIcons(UIView *sb) {
     uint64_t mask = 0;
     for (int bit = 0; bit < 8; bit++)
         if (((gS[S_ICONSTATE] >> bit) & 1) && gS[S_IC_ROT + bit]) mask |= 1ULL << bit;
-    NSString *sig = [NSString stringWithFormat:@"%llx-%llx-%llx-%llx-%llu-%llu-%g", mask, gS[S_ICONCOLOR], gS[S_COLB11],
-                     gS[S_COLC11], gS[S_GRAD11], gS[S_GRADDIR], size];
+    NSMutableString *sig = [NSMutableString stringWithFormat:@"%llx-%llx-%llx-%llx-%llu-%llu-%g-%llu", mask, gS[S_ICONCOLOR], gS[S_COLB11],
+                     gS[S_COLC11], gS[S_GRAD11], gS[S_GRADDIR], size, gS[S_ICSPLIT]];
+    for (int i = 0; i < 8; i++) [sig appendFormat:@"-%llx", gS[S_ICC0 + i]];
     if (![objc_getAssociatedObject(sb, &kIconsSigKey) isEqual:sig]) {
         objc_setAssociatedObject(sb, &kIconsSigKey, sig, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         for (UIView *v in box.subviews.copy) [v removeFromSuperview];
@@ -946,7 +948,12 @@ static void HTPNUpdateIcons(UIView *sb) {
             UIView *iv = [[UIView alloc] initWithFrame:CGRectMake(x, 0, w, h)];
             CAGradientLayer *gl = [CAGradientLayer layer];
             gl.frame = iv.bounds;
-            HTPNApplyGradLayer(gl, S_ICONCOLOR);
+            if (gS[S_ICSPLIT]) {
+                CGColorRef one = HTPNColor(gS[S_ICC0 + bit]).CGColor;
+                gl.colors = @[(__bridge id)one, (__bridge id)one];
+            } else {
+                HTPNApplyGradLayer(gl, S_ICONCOLOR);
+            }
             CALayer *m = [CALayer layer];
             m.frame = gl.bounds;
             m.contents = (id)img.CGImage;
@@ -1079,8 +1086,8 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                     if (![l.textColor isEqual:c]) l.textColor = c;
                 }
                 if (HTPN_TIME_CUSTOM) {
-                    UIFont *t = HTPNFont(gS[S_TIMEFONT], l.font.pointSize, gS[S_TIMEWEIGHT]);
-                    if (![l.font.fontName isEqual:t.fontName]) l.font = t;
+                    UIFont *t = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(l.font.pointSize), gS[S_TIMEWEIGHT]);
+                    if (![l.font.fontName isEqual:t.fontName] || fabs(l.font.pointSize - t.pointSize) > 0.01) l.font = t;
                 }
             }
         }
@@ -1110,7 +1117,7 @@ static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
     sep.hidden = !showSep;
     if (!show) return 0;
     UILabel *t = (UILabel *)tv;
-    l.font = t.font;
+    l.font = gS[S_WDSIZE] > 0 ? [t.font fontWithSize:MIN(30, (CGFloat)gS[S_WDSIZE])] : t.font;
     l.textColor = HTPNColor(gS[S_WDCOLOR]);
     l.text = HTPNWeekday();
     [l sizeToFit];
@@ -1138,7 +1145,8 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
     BOOL show = ON && gS[S_SPDPOS] == 1 && sb.bounds.size.height >= 44;
     l.hidden = !show;
     if (!show) return;
-    l.font = HTPNFont(gS[S_PILLFONT], MAX(8, HTPNClamp(gS[S_FONTSIZE], 7, 16) - 1), gS[S_PILLWEIGHT]);
+    CGFloat spSize = gS[S_SPDSIZE] > 0 ? MIN(24, (CGFloat)gS[S_SPDSIZE]) : MAX(8, HTPNClamp(gS[S_FONTSIZE], 7, 16) - 1);
+    l.font = HTPNFont(gS[S_PILLFONT], spSize, gS[S_PILLWEIGHT]);
     l.text = HTPNSpeedText();
     [l sizeToFit];
     CGSize s = l.bounds.size;
@@ -1305,7 +1313,7 @@ static void HTPNRefreshSpeed(void) {
 }
 - (void)setFont:(UIFont *)f {
     if (ON && HTPN_TIME_CUSTOM && f && objc_getAssociatedObject(self, &kTimeKey))
-        f = HTPNFont(gS[S_TIMEFONT], f.pointSize, gS[S_TIMEWEIGHT]);
+        f = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(f.pointSize), gS[S_TIMEWEIGHT]);
     %orig(f);
 }
 %end

@@ -182,6 +182,102 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
+			<string>Để 0 thì giữ cỡ tự động: giờ theo iOS, thứ và dấu | bằng cỡ giờ, tốc độ nhỏ hơn cỡ chữ trong ô 1 pt.</string>
+			<key>label</key>
+			<string>Cỡ chữ ngày giờ và tốc độ</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>timeSize</string>
+			<key>label</key>
+			<string>Giờ</string>
+			<key>max</key>
+			<integer>40</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>weekdaySize</string>
+			<key>label</key>
+			<string>Thứ</string>
+			<key>max</key>
+			<integer>30</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>sepSize</string>
+			<key>label</key>
+			<string>Dấu |</string>
+			<key>max</key>
+			<integer>30</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>speedSize</string>
+			<key>label</key>
+			<string>Tốc độ mạng</string>
+			<key>max</key>
+			<integer>24</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
 			<string>Chỉnh chiều rộng và chiều cao riêng cho mỗi ô.</string>
 			<key>label</key>
 			<string>Từng ô</string>

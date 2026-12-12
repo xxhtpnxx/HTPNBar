@@ -25,7 +25,9 @@ static NSArray *HTPNAllColorKeys(void) {
     [k addObjectsFromArray:@[@"borderColor", @"gradDir", @"batteryAuto", @"sigBars", @"sig1", @"sig2", @"sig3", @"sig4",
                              @"wifiBars", @"wifi1", @"wifi2", @"wifi3", @"timeColor", @"timeColorOn", @"weekdayColor",
                              @"sepOn", @"sepColor", @"batBorder", @"batHigh", @"batMid", @"batLow", @"storageText", @"speedPill",
-                             @"offBarMode", @"offBarAlpha", @"speedPillText", @"speedSplit", @"speedDown", @"speedUp"]];
+                             @"offBarMode", @"offBarAlpha", @"speedPillText", @"speedSplit", @"speedDown", @"speedUp",
+                             @"iconSplit", @"icRotationColor", @"icBluetoothColor", @"icLocationColor", @"icAlarmColor",
+                             @"icFocusColor", @"icAirplaneColor", @"icVPNColor", @"icLowPowerColor"]];
     return k;
 }
 
@@ -137,7 +139,7 @@ static id HTPNCurrentValue(NSString *key) {
     for (int i = 0; i < S_PREF_COUNT; i++) {
         if (![kHTPNKeys[i] isEqualToString:key]) continue;
         uint64_t d = kHTPNDefaults[i];
-        BOOL isColor = (d > 0xFF || [key hasSuffix:@"Color"] || [key hasSuffix:@"B"] || [key hasSuffix:@"C"]) && ![key hasPrefix:@"offBar"];
+        BOOL isColor = (d > 0xFF || [key hasSuffix:@"Color"] || [key hasSuffix:@"B"] || [key hasSuffix:@"C"]) && ![key hasPrefix:@"offBar"] && ![key hasSuffix:@"Split"];
         if (isColor && ![key hasSuffix:@"G"] && ![key hasSuffix:@"On"] && ![key hasSuffix:@"Bars"] && ![key isEqualToString:@"gradDir"] && ![key isEqualToString:@"batteryAuto"])
             return [NSString stringWithFormat:@"#%06llX", d];
         return @(d);

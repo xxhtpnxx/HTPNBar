@@ -47,6 +47,8 @@
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Khi bật màu riêng, mỗi biểu tượng dùng màu của nó ở dưới thay cho màu chung.</string>
 			<key>label</key>
 			<string>Màu</string>
 		</dict>
@@ -58,7 +60,97 @@
 			<key>colorKey</key>
 			<string>iconColor</string>
 			<key>label</key>
-			<string>Màu biểu tượng</string>
+			<string>Màu chung (1 – 3 màu kết hợp)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>iconSplit</string>
+			<key>label</key>
+			<string>Màu riêng từng biểu tượng</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icRotationColor</string>
+			<key>label</key>
+			<string>Khoá xoay</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icBluetoothColor</string>
+			<key>label</key>
+			<string>Bluetooth</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icLocationColor</string>
+			<key>label</key>
+			<string>Định vị</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icAlarmColor</string>
+			<key>label</key>
+			<string>Báo thức</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icFocusColor</string>
+			<key>label</key>
+			<string>Tập trung / Không làm phiền</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icAirplaneColor</string>
+			<key>label</key>
+			<string>Máy bay</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icVPNColor</string>
+			<key>label</key>
+			<string>VPN</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>icLowPowerColor</string>
+			<key>label</key>
+			<string>Nguồn điện thấp</string>
 		</dict>
 		<dict>
 			<key>cell</key>
