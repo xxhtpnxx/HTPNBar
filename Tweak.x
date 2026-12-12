@@ -30,7 +30,7 @@ static uint64_t gS[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
-static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey, kSigSetKey, kNetBadgeKey;
+static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey, kSigSetKey, kNetBadgeKey;
 
 #define ON (gS[S_ENABLED] != 0)
 #define INFO          gS[S_INFO]
@@ -42,13 +42,37 @@ static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIcon
 
 static void HTPNReadAll(void) { for (int i = 0; i < S_COUNT; i++) gS[i] = HTPNGetState(i); }
 static void HTPNSetLocal(int i, uint64_t v) { gS[i] = v; HTPNSetState(i, v); }
+static char kTimeKey;
+
+// View co dang thuc su hien khong (xet ca cac lop cha toi status bar)
+static BOOL HTPNShownIn(UIView *v, UIView *sb) {
+    if (!v || v.hidden || !v.window || v.alpha < 0.01) return NO;
+    for (UIView *p = v.superview; p && p != sb; p = p.superview)
+        if (p.hidden || p.alpha < 0.01) return NO;
+    return YES;
+}
+
+static UIView *HTPNFindTimeIn(UIView *root) {
+    for (UIView *s in root.subviews) {
+        if (objc_getAssociatedObject(s, &kTimeKey)) return s;
+        UIView *r = HTPNFindTimeIn(s);
+        if (r) return r;
+    }
+    return nil;
+}
+
 // Man hinh cua status bar: 0 man hinh chinh, 1 man hinh khoa, 2 trong app
+// Man hinh khoa: status bar cua SpringBoard KHONG hien gio (iOS dua gio xuong dong ho lon)
 static int HTPNScreenOf(UIView *v) {
     if (!gIsSB) return 2;
-    for (UIView *p = v; p; p = p.superview) {
+    UIView *sb = v;
+    Class sbc = objc_getClass("_UIStatusBar");
+    while (sb && ![sb isKindOfClass:sbc]) sb = sb.superview;
+    for (UIView *p = sb ?: v; p; p = p.superview) {
         NSString *n = NSStringFromClass(p.class);
-        if ([n containsString:@"CoverSheet"] || [n containsString:@"DashBoard"]) return 1;
+        if ([n containsString:@"CoverSheet"] || [n containsString:@"DashBoard"] || [n containsString:@"LockScreen"]) return 1;
     }
+    if (sb && !HTPNShownIn(HTPNFindTimeIn(sb), sb)) return 1;
     return 0;
 }
 // Thanh trang thai trong Trung tam dieu khien: bo cuc khac -> de nguyen nhu iOS
@@ -982,9 +1006,10 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                     UIColor *c = HTPNColor(gS[S_TIMECOLOR]);
                     if (![l.textColor isEqual:c]) l.textColor = c;
                 }
-            } else if (scr == 1) {
-                // Man hinh khoa: chu con lai thuong la ten nha mang (Viettel...)
-                float want = gS[S_HIDECARRIER] ? 0 : 1;
+            } else if ([l.text isKindOfClass:NSString.class] && l.text.length > 0 && ![l.text containsString:@"%"]) {
+                // Chu con lai (khong phai gio, 5G, % pin) la ten nha mang: Viettel, Vinaphone...
+                // iOS chi hien ten nha mang khi khong hien gio (man hinh khoa)
+                float want = (gS[S_HIDECARRIER] && scr == 1) ? 0 : 1;
                 if (l.layer.opacity != want) l.layer.opacity = want;
                 if (HTPN_TIME_CUSTOM) {
                     UIFont *t = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(l.font.pointSize), gS[S_TIMEWEIGHT]);
