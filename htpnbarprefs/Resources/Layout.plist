@@ -278,7 +278,79 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Chỉnh chiều rộng và chiều cao riêng cho mỗi ô.</string>
+			<string>Khi bật, cả 6 ô dùng chung ngang / cao này, thay cho kích thước riêng từng ô. "Tự vừa ô dài nhất" lấy độ rộng theo chữ dài nhất để không ô nào bị cắt chữ.</string>
+			<key>label</key>
+			<string>6 ô bằng nhau</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>pillEqual</string>
+			<key>label</key>
+			<string>6 ô bằng nhau</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>44</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>pillEqualW</string>
+			<key>label</key>
+			<string>↔  Ngang chung</string>
+			<key>max</key>
+			<integer>120</integer>
+			<key>min</key>
+			<integer>10</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>14</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>pillEqualH</string>
+			<key>label</key>
+			<string>↕  Cao chung</string>
+			<key>max</key>
+			<integer>30</integer>
+			<key>min</key>
+			<integer>8</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>pillEqualAuto</string>
+			<key>label</key>
+			<string>Tự vừa ô dài nhất</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chỉnh chiều rộng và chiều cao riêng cho mỗi ô (khi không bật 6 ô bằng nhau).</string>
 			<key>label</key>
 			<string>Từng ô</string>
 		</dict>

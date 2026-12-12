@@ -516,8 +516,10 @@ static UIColor *HTPNBatteryColor(void) {
     return self;
 }
 
-- (NSArray<NSString *> *)texts {
-    if (self.rightSide) {
+- (NSArray<NSString *> *)texts { return [self textsRight:self.rightSide]; }
+
+- (NSArray<NSString *> *)textsRight:(BOOL)rightSide {
+    if (rightSide) {
         if (!INFO_VALID) return @[@"⚡--", @"--°C", @"-- %"];
         return @[[NSString stringWithFormat:@"⚡%u", INFO_CYCLES],
                  [NSString stringWithFormat:@"%.1f°C", INFO_TEMP],
@@ -547,17 +549,27 @@ static UIColor *HTPNBatteryColor(void) {
     CGColorRef border = HTPNColor(gS[S_BORDERC]).CGColor;
     int base = self.rightSide ? S_PILL3 : S_PILL0;
     int scr = HTPNScreenOf(self.superview);
+    // 6 o bang nhau: dung ngang / cao chung (tu vua o dai nhat neu bat)
+    BOOL equal = gS[S_PILLEQ] != 0;
+    CGFloat eqW = MAX(10, MIN(120, (CGFloat)gS[S_PILLEQW])), eqH = MAX(8, MIN(30, (CGFloat)gS[S_PILLEQH]));
+    if (equal && gS[S_PILLEQAUTO]) {
+        CGFloat m = 0;
+        for (NSString *t in [[self textsRight:NO] arrayByAddingObjectsFromArray:[self textsRight:YES]])
+            m = MAX(m, ceil([t sizeWithAttributes:@{NSFontAttributeName: font}].width) + pad * 2);
+        eqW = m;
+    }
+    if (equal) h = eqH;
     // Chieu cao hang = o cao nhat; o thap hon canh giua theo chieu doc
     CGFloat rowH = h;
     for (NSUInteger i = 0; i < self.pills.count; i++) {
-        uint64_t ch = gS[S_PILLH0 + (self.rightSide ? 3 : 0) + i];
+        uint64_t ch = equal ? 0 : gS[S_PILLH0 + (self.rightSide ? 3 : 0) + i];
         if (ch > 0) rowH = MAX(rowH, MIN(30, (CGFloat)ch));
     }
     CGFloat x = 0;
     for (NSUInteger i = 0; i < self.pills.count; i++) {
         HTPNPill *p = self.pills[i];
         int idx = (self.rightSide ? 3 : 0) + (int)i;
-        uint64_t cw = gS[S_PILLW0 + idx], ch = gS[S_PILLH0 + idx];
+        uint64_t cw = equal ? (uint64_t)eqW : gS[S_PILLW0 + idx], ch = equal ? 0 : gS[S_PILLH0 + idx];
         CGFloat ph = ch > 0 ? MAX(6, MIN(30, (CGFloat)ch)) : h;
         UILabel *l = p.label;
         l.text = texts[i];

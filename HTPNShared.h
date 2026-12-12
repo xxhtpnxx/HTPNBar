@@ -43,6 +43,7 @@ enum {
     S_SPDPILLTEXT, S_SPDSPLIT, S_SPDDOWN, S_SPDUP, // mau toc do trong o 3; mau rieng xuong / len
     S_SPDSIZE, S_WDSIZE, S_TIMESIZE,             // co chu toc do / thu / gio (0 = tu dong)
     S_HIDECARRIER,                               // an ten nha mang o man hinh khoa
+    S_PILLEQ, S_PILLEQW, S_PILLEQH, S_PILLEQAUTO,   // 6 o bang nhau: bat, ngang, cao, tu vua o dai nhat
     S_NETSIZE, S_NETHIDE, S_NETSTYLE,            // co chu 5G/LTE (0 = tu dong), an chu 5G/LTE, kieu chu 5G (0 = goc iOS)
     S_ICSPLIT, S_ICC0, S_ICC1, S_ICC2, S_ICC3, S_ICC4, S_ICC5, S_ICC6, S_ICC7,   // mau rieng tung bieu tuong
     S_OFFX_FIRST, S_OFFX_LAST = S_OFFX_FIRST + 3 * OFF_COUNT - 1,  // trai/phai, cung thu tu nhu len/xuong
@@ -82,6 +83,7 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"speedPillText", @"speedSplit", @"speedDown", @"speedUp",
     @"speedSize", @"weekdaySize", @"timeSize",
     @"hideCarrier",
+    @"pillEqual", @"pillEqualW", @"pillEqualH", @"pillEqualAuto",
     @"netSize", @"netHide", @"netStyle",
     @"iconSplit", @"icRotationColor", @"icBluetoothColor", @"icLocationColor", @"icAlarmColor",
     @"icFocusColor", @"icAirplaneColor", @"icVPNColor", @"icLowPowerColor",
@@ -119,6 +121,7 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0xFFFFFF, 0, 0x5DCAA5, 0xF09595,
     0, 0, 0,
     1,
+    0, 44, 14, 0,
     0, 0, 0,
     0, 0xFAC775, 0x378ADD, 0x5DCAA5, 0xEF9F27, 0x7F77DD, 0xF09595, 0x85B7EB, 0xFFCC00,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
