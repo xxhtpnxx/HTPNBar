@@ -1342,9 +1342,20 @@ static NSString *HTPNLunarText(void) {
 static void HTPNPerform(NSInteger a) {
     UIApplication *app = UIApplication.sharedApplication;
     switch (a) {
-        case 1: {   // chup man hinh
-            id m = HTPNGet(app, @"screenshotManager");
-            if (!HTPNSendObj(m, @"saveScreenshotsWithCompletion:", nil)) HTPNSend(m, @"saveScreenshots");
+        case 1: {   // chup man hinh: di dung duong cua to hop phim cung (de tweak khac nhan ra)
+            BOOL done = NO;
+            Class actCls = objc_getClass("SBCombinationHardwareButtonActions");
+            SEL take = NSSelectorFromString(@"performTakeScreenshotAction");
+            if (actCls && [actCls instancesRespondToSelector:take]) {
+                id btn = HTPNGet(app, @"combinationHardwareButton") ?: HTPNGet(HTPNShared("SBHardwareButtonService"), @"combinationHardwareButton");
+                id actions = HTPNGet(btn, @"actions") ?: HTPNGet(btn, @"_actions");
+                if (![actions isKindOfClass:actCls]) actions = [[actCls alloc] init];
+                done = HTPNSend(actions, @"performTakeScreenshotAction");
+            }
+            if (!done) {
+                id m = HTPNGet(app, @"screenshotManager");
+                if (!HTPNSendObj(m, @"saveScreenshotsWithCompletion:", nil)) HTPNSend(m, @"saveScreenshots");
+            }
             break;
         }
         case 2:     // khoa man hinh
