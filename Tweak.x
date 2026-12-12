@@ -447,8 +447,10 @@ static UIColor *HTPNOffBar(UIColor *own) {
 // Chu toc do co mau rieng cho xuong / len (chi khi kieu "xuong va len")
 static NSAttributedString *HTPNSpeedAttr(UIFont *font, UIColor *base) {
     NSString *t = HTPNSpeedText();
+    NSMutableParagraphStyle *ps = [NSMutableParagraphStyle new];
+    ps.alignment = NSTextAlignmentCenter;
     NSMutableAttributedString *a = [[NSMutableAttributedString alloc] initWithString:t
-        attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: base}];
+        attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: base, NSParagraphStyleAttributeName: ps}];
     if (gS[S_SPDSPLIT] && gS[S_SPDFMT] == 1) {
         NSRange up = [t rangeOfString:@"\u2191"];
         if (up.location != NSNotFound) {
@@ -593,6 +595,10 @@ static UIColor *HTPNBatteryColor(void) {
         if (speedCell) l.attributedText = HTPNSpeedAttr(font, HTPNColor(gS[S_SPDPILLTEXT]));
         else if (!self.rightSide && i == 2) l.textColor = HTPNColor(gS[S_STORAGETEXT]);
         else l.textColor = HTPNPaint(S_TEXT, l.bounds.size);
+        // Chu luon nam giua o (ca khi thu nho cho vua o hep)
+        l.textAlignment = NSTextAlignmentCenter;
+        l.baselineAdjustment = UIBaselineAdjustmentAlignCenters;
+        l.numberOfLines = 1;
         x += w + gap;
     }
     self.pillHeight = rowH;
