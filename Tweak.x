@@ -10,6 +10,7 @@
 #include <string.h>
 #import "HTPNShared.h"
 #import "HTPNBatteryGlyph.h"
+#import "HTPNNetBadge.h"
 
 extern void htpn_lunar(int dd, int mm, int yy, double tz, int *outDay, int *outMonth);
 
@@ -29,7 +30,7 @@ static uint64_t gS[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
-static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey, kSigSetKey;
+static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey, kSigSetKey, kNetBadgeKey;
 
 #define ON (gS[S_ENABLED] != 0)
 #define INFO          gS[S_INFO]
@@ -806,12 +807,88 @@ static BOOL HTPNIsWifiView(UIView *v) {
     return [NSStringFromClass(v.class) rangeOfString:@"Wifi" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
+// Khung goc cua view (bo qua transform minh da dat)
+static CGRect HTPNRawRect(UIView *v, UIView *to) {
+    CGRect b = v.bounds;
+    CGRect r = CGRectMake(v.center.x - b.size.width / 2, v.center.y - b.size.height / 2, b.size.width, b.size.height);
+    return [v.superview convertRect:r toView:to];
+}
+
 static UIView *HTPNStatusBarOf(UIView *v) {
     static Class sbc = nil;
     if (!sbc) sbc = objc_getClass("_UIStatusBar");
     for (UIView *p = v.superview; p; p = p.superview)
         if ([p isKindOfClass:sbc]) return p;
     return nil;
+}
+
+// Ghi nho view tu ve de an het truoc moi lan ve lai (tranh sot hinh cu khi iOS go bieu tuong)
+static void HTPNTrack(UIView *sb, UIView *v) {
+    NSHashTable *set = objc_getAssociatedObject(sb, &kSigSetKey);
+    if (!set) {
+        set = [NSHashTable weakObjectsHashTable];
+        objc_setAssociatedObject(sb, &kSigSetKey, set, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    [set addObject:v];
+}
+
+#pragma mark - Chu 5G tu ve theo kieu
+
+@interface HTPNNetBadgeView : UIView
+@property (nonatomic, assign) NSInteger style;
+@property (nonatomic, copy) NSString *text;
+@property (nonatomic, strong) UIColor *color;
+@property (nonatomic, assign) CGFloat fs;
+@end
+
+@implementation HTPNNetBadgeView
+- (instancetype)initWithFrame:(CGRect)f {
+    if ((self = [super initWithFrame:f])) {
+        self.opaque = NO;
+        self.backgroundColor = UIColor.clearColor;
+        self.userInteractionEnabled = NO;
+        self.contentMode = UIViewContentModeRedraw;
+    }
+    return self;
+}
+- (void)drawRect:(CGRect)rect {
+    if (self.text.length) HTPNDrawNetBadge(self.style, self.text, self.color ?: UIColor.whiteColor, self.fs, self.bounds);
+}
+@end
+
+// Chu 5G: kieu 1..10 thi an chu goc va ve ban rieng tai cho do
+static void HTPNUpdateNetBadge(UILabel *l) {
+    UIView *sb = HTPNStatusBarOf(l);
+    HTPNNetBadgeView *b = objc_getAssociatedObject(l, &kNetBadgeKey);
+    NSInteger st = (NSInteger)gS[S_NETSTYLE];
+    BOOL want = sb && SBON(sb) && st > 0 && st < (NSInteger)HTPNNetStyleNames().count && !gS[S_NETHIDE] && HTPNIsNetType(l.text);
+    if (!want) {
+        if (b) b.hidden = YES;
+        return;
+    }
+    if (!b) {
+        b = [[HTPNNetBadgeView alloc] initWithFrame:CGRectZero];
+        objc_setAssociatedObject(l, &kNetBadgeKey, b, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (b.superview != sb) [sb addSubview:b];
+    HTPNTrack(sb, b);
+    BOOL visible = !l.hidden && l.window != nil;
+    for (UIView *p = l.superview; visible && p && p != sb; p = p.superview)
+        if (p.hidden || p.alpha < 0.01) visible = NO;
+    if (l.layer.opacity != 0) l.layer.opacity = 0;
+    b.hidden = !visible;
+    b.style = st;
+    b.text = l.text;
+    b.color = HTPNColor(gS[S_NET]);
+    b.fs = gS[S_NETSIZE] > 0 ? MIN(24, (CGFloat)gS[S_NETSIZE]) : MAX(9, l.font.pointSize);
+    CGSize sz = HTPNNetBadgeSize(st, l.text, b.fs);
+    CGRect r = HTPNRawRect(l, sb);
+    int scr = HTPNScreenOf(sb);
+    CGFloat dx = [objc_getAssociatedObject(sb, &kShiftKey) doubleValue];
+    // Canh phai theo chu goc de khong lan sang pin / Wi-Fi
+    b.frame = CGRectMake(CGRectGetMaxX(r) - sz.width - dx + HTPNOffXK(scr, OFF_NET),
+                         CGRectGetMidY(r) - sz.height / 2 + HTPNOffK(scr, OFF_NET), sz.width, sz.height);
+    [b setNeedsDisplay];
 }
 
 // Cot song / Wi-Fi: khi bat "moi vach mot mau" thi an hinh goc va ve ban rieng
@@ -830,12 +907,7 @@ static void HTPNUpdateSignalGlyph(UIView *v) {
         objc_setAssociatedObject(v, &kSigGlyphKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (g.superview != sb) [sb addSubview:g];
-    NSHashTable *set = objc_getAssociatedObject(sb, &kSigSetKey);
-    if (!set) {
-        set = [NSHashTable weakObjectsHashTable];
-        objc_setAssociatedObject(sb, &kSigSetKey, set, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    [set addObject:g];
+    HTPNTrack(sb, g);
     // Kiem tra an/hien qua MOI lop cha toi status bar (iOS an Wi-Fi / song o lop cha phia tren).
     // Bo qua opacity cua chinh view nay vi minh tu lam mo no.
     BOOL visible = !v.hidden && v.window != nil;
@@ -882,6 +954,7 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                 if (![l.textColor isEqual:c]) l.textColor = c;
                 float want = gS[S_NETHIDE] ? 0 : 1;
                 if (l.layer.opacity != want) l.layer.opacity = want;
+                HTPNUpdateNetBadge(l);
                 if (gS[S_NETSIZE] > 0 && fabs(l.font.pointSize - MIN(24, (CGFloat)gS[S_NETSIZE])) > 0.01)
                     l.font = [l.font fontWithSize:MIN(24, (CGFloat)gS[S_NETSIZE])];
                 HTPNShift(v, -dx + HTPNOffXK(scr, OFF_NET), HTPNOffK(scr, OFF_NET));
@@ -905,12 +978,6 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
     }
 }
 
-// Khung goc cua view (bo qua transform minh da dat)
-static CGRect HTPNRawRect(UIView *v, UIView *to) {
-    CGRect b = v.bounds;
-    CGRect r = CGRectMake(v.center.x - b.size.width / 2, v.center.y - b.size.height / 2, b.size.width, b.size.height);
-    return [v.superview convertRect:r toView:to];
-}
 
 static BOOL HTPNTimeVisible(UIView *tv) {
     return tv && tv.window && !tv.hidden && tv.alpha > 0.01;
@@ -1126,7 +1193,10 @@ static void HTPNRefreshSpeed(void) {
         }
         if (ON && HTPN_TIME_CUSTOM) [self setFont:[self font]];
     }
-    if (ON && HTPNIsNetType(text)) [self setTextColor:[self textColor]];
+    if (ON && HTPNIsNetType(text)) {
+        [self setTextColor:[self textColor]];
+        HTPNUpdateNetBadge((UILabel *)self);
+    }
 }
 - (void)setTextColor:(UIColor *)c {
     if (ON && HTPNIsNetType([self text])) c = HTPNPaint(S_NET, [self bounds].size);

@@ -7,6 +7,7 @@
 #import "../HTPNShared.h"
 #define HTPN_GLYPH_CLASS HTPNPrefsBatteryGlyph
 #import "../HTPNBatteryGlyph.h"
+#import "../HTPNNetBadge.h"
 
 #pragma mark - Tien ich
 
@@ -959,6 +960,96 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     NSNumber *idx = [spec propertyForKey:@"styleIndex"];
     if (!idx) return;
     HTPNSave(@{@"batteryMode": idx});
+    [self reloadSpecifiers];
+}
+
+@end
+
+#pragma mark - Chon kieu chu 5G co hinh xem truoc
+
+@interface HTPNNetPicker : HTPNBaseController
+@end
+
+@implementation HTPNNetPicker
+
+- (NSArray *)specifiers {
+    if (!_specifiers) {
+        NSMutableArray *a = [NSMutableArray array];
+        PSSpecifier *g = [PSSpecifier groupSpecifierWithName:@"Chọn kiểu chữ 5G"];
+        [g setProperty:@"Xem trước với 5G và LTE theo màu 5G đang dùng. Cỡ chữ và vị trí vẫn chỉnh ở chỗ cũ." forKey:@"footerText"];
+        [a addObject:g];
+        NSArray *names = HTPNNetStyleNames();
+        for (NSInteger i = 0; i < (NSInteger)names.count; i++) {
+            PSSpecifier *sp = [PSSpecifier preferenceSpecifierNamed:names[i] target:self set:NULL get:NULL detail:Nil cell:PSButtonCell edit:Nil];
+            if ([sp respondsToSelector:@selector(setButtonAction:)])
+                ((void (*)(id, SEL, SEL))objc_msgSend)(sp, @selector(setButtonAction:), @selector(selectStyle:));
+            [sp setProperty:@"selectStyle:" forKey:@"action"];
+            [sp setProperty:@(i) forKey:@"netIndex"];
+            [a addObject:sp];
+        }
+        _specifiers = a;
+    }
+    return _specifiers;
+}
+
+- (NSInteger)currentStyle {
+    id v = HTPNRead(@"netStyle");
+    return [v respondsToSelector:@selector(integerValue)] ? [v integerValue] : 0;
+}
+
+- (UIImage *)previewForStyle:(NSInteger)st {
+    UIColor *c = HTPNColorFromHex(HTPNHexFor(@"netColor"));
+    const CGFloat fs = 15, H = 34, gap = 14;
+    NSArray *texts = @[@"5G", @"LTE"];
+    CGFloat w = 16 + gap;
+    for (NSString *t in texts) w += st == 0 ? [t sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:fs weight:UIFontWeightSemibold]}].width
+                                            : HTPNNetBadgeSize(st, t, fs).width;
+    CGSize size = CGSizeMake(ceil(w), H);
+    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:size];
+    return [r imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [[UIColor colorWithWhite:0.1 alpha:1] setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height) cornerRadius:8] fill];
+        CGFloat x = 8;
+        for (NSString *t in texts) {
+            if (st == 0) {
+                NSDictionary *at = @{NSFontAttributeName: [UIFont systemFontOfSize:fs weight:UIFontWeightSemibold], NSForegroundColorAttributeName: c};
+                CGSize ts = [t sizeWithAttributes:at];
+                [t drawAtPoint:CGPointMake(x, (H - ts.height) / 2) withAttributes:at];
+                x += ts.width + gap;
+            } else {
+                CGSize bs = HTPNNetBadgeSize(st, t, fs);
+                HTPNDrawNetBadge(st, t, c, fs, CGRectMake(x, (H - bs.height) / 2, bs.width, bs.height));
+                x += bs.width + gap;
+            }
+        }
+    }];
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
+    UITableViewCell *cell = [super tableView:tv cellForRowAtIndexPath:ip];
+    PSSpecifier *spec = [self specifierAtIndex:[self indexForIndexPath:ip]];
+    NSNumber *idx = [spec propertyForKey:@"netIndex"];
+    if (idx) {
+        cell.imageView.image = [self previewForStyle:idx.integerValue];
+        cell.accessoryView = nil;
+        cell.accessoryType = idx.integerValue == [self currentStyle] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+        cell.textLabel.textColor = UIColor.labelColor;
+        cell.textLabel.numberOfLines = 2;
+        cell.textLabel.font = [UIFont systemFontOfSize:15];
+    }
+    return cell;
+}
+
+- (CGFloat)tableView:(UITableView *)tv heightForRowAtIndexPath:(NSIndexPath *)ip {
+    PSSpecifier *spec = [self specifierAtIndex:[self indexForIndexPath:ip]];
+    if ([spec propertyForKey:@"netIndex"]) return 52;
+    return [super tableView:tv heightForRowAtIndexPath:ip];
+}
+
+- (void)selectStyle:(PSSpecifier *)spec {
+    NSNumber *idx = [spec propertyForKey:@"netIndex"];
+    if (!idx) return;
+    HTPNSave(@{@"netStyle": idx});
     [self reloadSpecifiers];
 }
 

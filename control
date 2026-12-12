@@ -1,6 +1,6 @@
 Package: com.htpn.htpnbar
 Name: HTPNBar
-Version: 1.14.1
+Version: 1.15.0
 Architecture: iphoneos-arm64
 Description: Thanh trang thai: thu, lich am, dung luong, toc do mang, pin, bieu tuong trang thai. Tuy chinh mau, kich thuoc, vi tri, phong chu, kieu pin.
 Maintainer: HTPN

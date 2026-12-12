@@ -110,6 +110,22 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>detail</key>
+			<string>HTPNNetPicker</string>
+			<key>isController</key>
+			<true/>
+			<key>key</key>
+			<string>netStyle</string>
+			<key>label</key>
+			<string>Chọn kiểu chữ 5G (có xem trước)</string>
+			<key>sf</key>
+			<string>antenna.radiowaves.left.and.right</string>
+			<key>tint</key>
+			<string>#E24B4A</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>default</key>
 			<false/>
