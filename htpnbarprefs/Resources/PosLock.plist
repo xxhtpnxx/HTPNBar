@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>2.1 · Hàng ô bên trái</string>
+			<string>Giờ và ngày</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -18,87 +18,9 @@
 			<key>default</key>
 			<integer>0</integer>
 			<key>key</key>
-			<string>lockLeft</string>
+			<string>lockWeekday</string>
 			<key>label</key>
-			<string>Vị trí</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>2.2 · Hàng ô bên phải</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSTitleValueCell</string>
-			<key>cellClass</key>
-			<string>HTPNStepperCell</string>
-			<key>default</key>
-			<integer>0</integer>
-			<key>key</key>
-			<string>lockRight</string>
-			<key>label</key>
-			<string>Vị trí</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>2.3 · Hàng biểu tượng</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSTitleValueCell</string>
-			<key>cellClass</key>
-			<string>HTPNStepperCell</string>
-			<key>default</key>
-			<integer>0</integer>
-			<key>key</key>
-			<string>lockIcons</string>
-			<key>label</key>
-			<string>Vị trí</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>2.4 · Chữ tốc độ mạng</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSTitleValueCell</string>
-			<key>cellClass</key>
-			<string>HTPNStepperCell</string>
-			<key>default</key>
-			<integer>0</integer>
-			<key>key</key>
-			<string>lockSpeed</string>
-			<key>label</key>
-			<string>Vị trí</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>2.5 · Pin</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSTitleValueCell</string>
-			<key>cellClass</key>
-			<string>HTPNStepperCell</string>
-			<key>default</key>
-			<integer>0</integer>
-			<key>key</key>
-			<string>lockBattery</string>
-			<key>label</key>
-			<string>Vị trí</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>2.6 · Giờ</string>
+			<string>2.1  Thứ</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -110,15 +32,25 @@
 			<key>key</key>
 			<string>lockTime</string>
 			<key>label</key>
-			<string>Vị trí</string>
+			<string>2.2  Giờ</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockSpeed</string>
+			<key>label</key>
+			<string>2.3  Tốc độ mạng</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>Số âm là kéo lên, số dương là kéo xuống. Nút − / + đổi 0,1 điểm mỗi lần (ví dụ −1.1, −1.2), giữ nút để chạy nhanh. Nút −1 / +1 nhảy 1 điểm.</string>
 			<key>label</key>
-			<string>2.7 · Sóng và 5G</string>
+			<string>Sóng và pin</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -130,7 +62,147 @@
 			<key>key</key>
 			<string>lockSignal</string>
 			<key>label</key>
-			<string>Vị trí</string>
+			<string>2.4  Cột sóng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockWifi</string>
+			<key>label</key>
+			<string>2.5  Wi‑Fi</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockNet</string>
+			<key>label</key>
+			<string>2.6  5G / LTE</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockBattery</string>
+			<key>label</key>
+			<string>2.7  Icon pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockPct</string>
+			<key>label</key>
+			<string>2.8  Chữ % pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockIcons</string>
+			<key>label</key>
+			<string>2.9  Hàng biểu tượng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Số âm là kéo lên, số dương là kéo xuống. Nút − / + đổi 0,1 điểm mỗi lần (ví dụ −1.1, −1.2), giữ nút để chạy nhanh. Nút −1 / +1 nhảy 1 điểm.</string>
+			<key>label</key>
+			<string>Ô thông tin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockPill1</string>
+			<key>label</key>
+			<string>2.10  Ô 1 · Ngày dương</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockPill2</string>
+			<key>label</key>
+			<string>2.11  Ô 2 · Ngày âm</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockPill3</string>
+			<key>label</key>
+			<string>2.12  Ô 3 · Dung lượng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockPill4</string>
+			<key>label</key>
+			<string>2.13  Ô 4 · Số lần sạc</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockPill5</string>
+			<key>label</key>
+			<string>2.14  Ô 5 · Nhiệt độ</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>lockPill6</string>
+			<key>label</key>
+			<string>2.15  Ô 6 · Độ chai pin</string>
 		</dict>
 	</array>
 	<key>title</key>

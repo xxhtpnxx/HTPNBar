@@ -12,7 +12,8 @@
 #define kHTPNBias         1000                         // vi tri luu theo 0.1 diem, cong 1000 de khong am
 
 // Thu tu 7 phan trong moi man hinh
-enum { OFF_LEFT = 0, OFF_RIGHT, OFF_ICONS, OFF_SPEED, OFF_BATT, OFF_TIME, OFF_SIGNAL };
+enum { OFF_WEEKDAY = 0, OFF_TIME, OFF_SPEED, OFF_SIGNAL, OFF_WIFI, OFF_NET, OFF_BATT, OFF_PCT, OFF_ICONS,
+       OFF_PILL0, OFF_PILL1, OFF_PILL2, OFF_PILL3, OFF_PILL4, OFF_PILL5, OFF_COUNT };
 
 enum {
     S_ENABLED = 0, S_WEEKDAY, S_RADIUS, S_TEXT,
@@ -20,7 +21,7 @@ enum {
     S_SIGNAL, S_NET, S_BATTERY, S_BATMODE, S_BATAUTO,   // batteryMode: 0 chi %, 1 icon iOS, 2 ngang vien, 3 ngang % trong, 4 doc vien, 5 doc manh, 6 vong tron
     S_SPDPOS, S_SPDFMT, S_SPDCOLOR,
     S_FONTSIZE, S_HEIGHT, S_PADX, S_GAP, S_BORDERW, S_BORDERC, S_MARGIN,
-    S_OFF_FIRST, S_OFF_LAST = S_OFF_FIRST + 20,   // 3 man hinh (chinh, khoa, trong app) x 7 phan
+    S_OFF_FIRST, S_OFF_LAST = S_OFF_FIRST + 3 * OFF_COUNT - 1,   // 3 man hinh (chinh, khoa, trong app) x 15 phan
     S_STORAGEGB, S_PILLFONT, S_TIMEFONT,
     S_ICONS_ON, S_IC_ROT, S_IC_BT, S_IC_LOC, S_IC_ALARM, S_IC_FOCUS, S_IC_AIR, S_IC_VPN, S_IC_LPM,
     S_ICONCOLOR, S_ICONSIZE,
@@ -42,9 +43,9 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"signalColor", @"netColor", @"batteryColor", @"batteryMode", @"batteryAuto",
     @"speedPos", @"speedFmt", @"speedColor",
     @"fontSize", @"pillHeight", @"padX", @"gap", @"borderWidth", @"borderColor", @"margin",
-    @"homeLeft", @"homeRight", @"homeIcons", @"homeSpeed", @"homeBattery", @"homeTime", @"homeSignal",
-    @"lockLeft", @"lockRight", @"lockIcons", @"lockSpeed", @"lockBattery", @"lockTime", @"lockSignal",
-    @"appLeft", @"appRight", @"appIcons", @"appSpeed", @"appBattery", @"appTime", @"appSignal",
+    @"homeWeekday", @"homeTime", @"homeSpeed", @"homeSignal", @"homeWifi", @"homeNet", @"homeBattery", @"homePct", @"homeIcons", @"homePill1", @"homePill2", @"homePill3", @"homePill4", @"homePill5", @"homePill6",
+    @"lockWeekday", @"lockTime", @"lockSpeed", @"lockSignal", @"lockWifi", @"lockNet", @"lockBattery", @"lockPct", @"lockIcons", @"lockPill1", @"lockPill2", @"lockPill3", @"lockPill4", @"lockPill5", @"lockPill6",
+    @"appWeekday", @"appTime", @"appSpeed", @"appSignal", @"appWifi", @"appNet", @"appBattery", @"appPct", @"appIcons", @"appPill1", @"appPill2", @"appPill3", @"appPill4", @"appPill5", @"appPill6",
     @"storageGB", @"pillFont", @"timeFont",
     @"iconsOn", @"icRotation", @"icBluetooth", @"icLocation", @"icAlarm", @"icFocus", @"icAirplane", @"icVPN", @"icLowPower",
     @"iconColor", @"iconSize",
@@ -61,9 +62,9 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0xE24B4A, 0xE24B4A, 0x5DCAA5, 0, 0,
     1, 0, 0xF09595,
     11, 14, 4, 3, 0, 0xFFFFFF, 22,
-    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
-    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
-    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
     1, 0, 0,
     1, 1, 1, 1, 1, 1, 1, 1, 1,
     0xFFFFFF, 10,

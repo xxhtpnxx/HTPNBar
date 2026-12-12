@@ -28,7 +28,7 @@ static uint64_t gS[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
-static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey;
+static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey;
 
 #define ON (gS[S_ENABLED] != 0)
 #define INFO          gS[S_INFO]
@@ -51,7 +51,7 @@ static int HTPNScreenOf(UIView *v) {
 }
 // Do lech len/xuong (buoc 0.1 diem) cua mot phan tren mot man hinh
 static CGFloat HTPNOffK(int screen, int kind) {
-    return (CGFloat)((long long)gS[S_OFF_FIRST + screen * 7 + kind] - kHTPNBias) / 10.0;
+    return (CGFloat)((long long)gS[S_OFF_FIRST + screen * OFF_COUNT + kind] - kHTPNBias) / 10.0;
 }
 static CGFloat HTPNClamp(uint64_t v, CGFloat lo, CGFloat hi) { return MAX(lo, MIN(hi, (CGFloat)v)); }
 
@@ -494,6 +494,7 @@ static UIColor *HTPNBatteryColor(void) {
     UIFont *font = HTPNFont(gS[S_PILLFONT], fs, gS[S_PILLWEIGHT]);
     CGColorRef border = HTPNColor(gS[S_BORDERC]).CGColor;
     int base = self.rightSide ? S_PILL3 : S_PILL0;
+    int scr = HTPNScreenOf(self.superview);
     CGFloat x = 0;
     for (NSUInteger i = 0; i < self.pills.count; i++) {
         HTPNPill *p = self.pills[i];
@@ -505,7 +506,7 @@ static UIColor *HTPNBatteryColor(void) {
         p.layer.borderWidth = bw;
         p.layer.borderColor = border;
         CGFloat w = ceil([texts[i] sizeWithAttributes:@{NSFontAttributeName: font}].width) + pad * 2;
-        p.frame = CGRectMake(x, 0, w, h);
+        p.frame = CGRectMake(x, HTPNOffK(scr, OFF_PILL0 + (self.rightSide ? 3 : 0) + (int)i), w, h);
         l.frame = p.bounds;
         l.textColor = HTPNPaint(S_TEXT, l.bounds.size);
         x += w + gap;
@@ -527,7 +528,7 @@ static UIColor *HTPNBatteryColor(void) {
     CGFloat h = self.pillHeight > 0 ? self.pillHeight : 14;
     CGFloat margin = HTPNClamp(gS[S_MARGIN], 0, 60);
     CGFloat x = self.rightSide ? b.size.width - margin - w : margin;
-    CGFloat y = b.size.height - h - 1 + HTPNOffK(HTPNScreenOf(sb), self.rightSide ? OFF_RIGHT : OFF_LEFT);
+    CGFloat y = b.size.height - h - 1;
     self.frame = CGRectMake(x, y, w, h);
 }
 
@@ -778,7 +779,8 @@ static void HTPNStyleBattery(UIView *bv) {
 }
 
 // dx: so diem day cum song / Wi-Fi / 5G sang trai de nhuong cho pin (khong de pin de len)
-static void HTPNWalk(UIView *root, CGFloat dx, int scr) {
+// tdx: do lech ngang cua gio de nhuong cho chu "Thu"
+static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
     static Class sigCls = nil, strCls = nil, batCls = nil;
     if (!sigCls) sigCls = objc_getClass("_UIStatusBarSignalView");
     if (!strCls) strCls = objc_getClass("_UIStatusBarStringView");
@@ -789,23 +791,54 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr) {
         } else if (sigCls && [v isKindOfClass:sigCls]) {
             HTPNSetColorProp(v, @"activeColor", HTPNPaint(S_SIGNAL, v.bounds.size));
             HTPNSetColorProp(v, @"inactiveColor", [HTPNColor(gS[S_SIGNAL]) colorWithAlphaComponent:0.3]);
-            HTPNShift(v, -dx, HTPNOffK(scr, OFF_SIGNAL));
+            BOOL wifi = [NSStringFromClass(v.class) rangeOfString:@"Wifi" options:NSCaseInsensitiveSearch].location != NSNotFound;
+            HTPNShift(v, -dx, HTPNOffK(scr, wifi ? OFF_WIFI : OFF_SIGNAL));
         } else if (strCls && [v isKindOfClass:strCls]) {
             UILabel *l = (UILabel *)v;
             if (HTPNIsNetType(l.text)) {
                 UIColor *c = HTPNPaint(S_NET, l.bounds.size);
                 if (![l.textColor isEqual:c]) l.textColor = c;
-                HTPNShift(v, -dx, HTPNOffK(scr, OFF_SIGNAL));
+                HTPNShift(v, -dx, HTPNOffK(scr, OFF_NET));
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
-                HTPNShift(v, 0, HTPNOffK(scr, OFF_TIME));
+                HTPNShift(v, tdx, HTPNOffK(scr, OFF_TIME));
                 if (HTPN_TIME_CUSTOM) {
                     UIFont *t = HTPNFont(gS[S_TIMEFONT], l.font.pointSize, gS[S_TIMEWEIGHT]);
                     if (![l.font.fontName isEqual:t.fontName]) l.font = t;
                 }
             }
         }
-        HTPNWalk(v, dx, scr);
+        HTPNWalk(v, dx, scr, tdx);
     }
+}
+
+// Khung goc cua view (bo qua transform minh da dat)
+static CGRect HTPNRawRect(UIView *v, UIView *to) {
+    CGRect b = v.bounds;
+    CGRect r = CGRectMake(v.center.x - b.size.width / 2, v.center.y - b.size.height / 2, b.size.width, b.size.height);
+    return [v.superview convertRect:r toView:to];
+}
+
+static BOOL HTPNTimeVisible(UIView *tv) {
+    return tv && tv.window && !tv.hidden && tv.alpha > 0.01;
+}
+
+// Nhan "Th 7" rieng ben trai gio; tra ve so diem day gio sang phai de ca cum van can giua
+static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
+    UILabel *l = HTPNAssocLabel(sb, &kWeekdayKey);
+    UIView *tv = HTPNFindTime(sb);
+    BOOL show = ON && gS[S_WEEKDAY] && HTPNTimeVisible(tv) && sb.bounds.size.height >= 44;
+    l.hidden = !show;
+    if (!show) return 0;
+    UILabel *t = (UILabel *)tv;
+    l.font = t.font;
+    l.textColor = t.textColor;
+    l.text = HTPNWeekday();
+    [l sizeToFit];
+    CGSize s = l.bounds.size;
+    CGFloat half = (s.width + 4) / 2;
+    CGRect r = HTPNRawRect(tv, sb);
+    l.frame = CGRectMake(r.origin.x - half, CGRectGetMidY(r) - s.height / 2 + HTPNOffK(scr, OFF_WEEKDAY), s.width, s.height);
+    return half;
 }
 
 static void HTPNUpdateSpeedLabel(UIView *sb) {
@@ -821,8 +854,8 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
     // Dat chinh giua phia tren gio de khong bi goc man hinh cat
     UIView *tv = HTPNFindTime(sb);
     CGFloat cx = 60, top = 14;
-    if (tv) {
-        CGRect r = [tv.superview convertRect:tv.frame toView:sb];
+    if (HTPNTimeVisible(tv)) {
+        CGRect r = HTPNRawRect(tv, sb);
         cx = CGRectGetMidX(r);
         top = CGRectGetMinY(r);
     }
@@ -848,7 +881,8 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
     UIColor *c = HTPNBatteryColor();
     BOOL charging = UIDevice.currentDevice.batteryState == UIDeviceBatteryStateCharging;
     CGRect r = [bv.superview convertRect:bv.frame toView:sb];
-    CGFloat right = CGRectGetMaxX(r), midY = CGRectGetMidY(r) + HTPNOffK(HTPNScreenOf(sb), OFF_BATT);
+    int scr = HTPNScreenOf(sb);
+    CGFloat right = CGRectGetMaxX(r), midY = CGRectGetMidY(r);
     CGFloat used = 0;
 
     BOOL hasGlyph = mode >= 2 && mode <= 6;
@@ -863,7 +897,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
         g.grad = !autoColor && HTPNGradOn(S_BATTERY);
         g.textColor = mode == 6 ? c : HTPNColor(gS[S_TEXT]);
         g.font = HTPNFont(gS[S_PILLFONT], 9, gS[S_PILLWEIGHT]);
-        g.frame = CGRectMake(right - gs.width, midY - gs.height / 2, gs.width, gs.height);
+        g.frame = CGRectMake(right - gs.width, midY - gs.height / 2 + HTPNOffK(scr, OFF_BATT), gs.width, gs.height);
         [g setNeedsDisplay];
         right -= gs.width + 3;
         used += gs.width + 3;
@@ -880,7 +914,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
         [l sizeToFit];
         CGSize s = l.bounds.size;
         l.textColor = autoColor ? c : HTPNPaint(S_BATTERY, s);
-        l.frame = CGRectMake(right - s.width, midY - s.height / 2, s.width, s.height);
+        l.frame = CGRectMake(right - s.width, midY - s.height / 2 + HTPNOffK(scr, OFF_PCT), s.width, s.height);
         used += s.width + 3;
     }
     used -= 3;
@@ -914,12 +948,16 @@ static void HTPNLayoutStatusBar(UIView *sb) {
         objc_setAssociatedObject(sb, &kRightKey, right, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [gBars addObject:left];
         [gBars addObject:right];
+        [left refresh];
+        [right refresh];
     }
     [left place];
     [right place];
+    int scr = HTPNScreenOf(sb);
     CGFloat shift = HTPNUpdateBattery(sb);
     objc_setAssociatedObject(sb, &kShiftKey, @(shift), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (ON) HTPNWalk(sb, shift, HTPNScreenOf(sb));
+    CGFloat tdx = HTPNUpdateWeekday(sb, scr);
+    if (ON) HTPNWalk(sb, shift, scr, tdx);
     HTPNUpdateSpeedLabel(sb);
     HTPNUpdateIcons(sb);
 }
@@ -951,7 +989,6 @@ static void HTPNRefreshSpeed(void) {
 - (void)setText:(NSString *)text {
     BOOL isTime = HTPNIsTime(text);
     if (isTime) objc_setAssociatedObject(self, &kTimeKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (ON && gS[S_WEEKDAY] && isTime) text = [NSString stringWithFormat:@"%@ %@", HTPNWeekday(), text];
     %orig(text);
     if (isTime) {
         static NSInteger lastDay = -1;
