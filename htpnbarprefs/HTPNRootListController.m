@@ -252,7 +252,7 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     [sv addSubview:st];
     [NSLayoutConstraint activateConstraints:@[
         [sv.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
-        [sv.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [sv.bottomAnchor constraintEqualToAnchor:self.view.keyboardLayoutGuide.topAnchor],   // co lai khi ban phim hien
         [sv.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [sv.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [st.topAnchor constraintEqualToAnchor:sv.contentLayoutGuide.topAnchor constant:12],
@@ -393,7 +393,7 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     self.hexField.delegate = self;
     [hexRow addArrangedSubview:hl];
     [hexRow addArrangedSubview:self.hexField];
-    [st addArrangedSubview:hexRow];
+    [st insertArrangedSubview:hexRow atIndex:1];   // ngay duoi o xem truoc, khong bi ban phim che
 
     if (self.count < 1) self.count = 1;
     [self refresh];
@@ -438,6 +438,12 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     self.colors[self.sel] = [UIColor colorWithRed:roundf(self.redSlider.value) / 255.0 green:roundf(self.greenSlider.value) / 255.0
                                              blue:roundf(self.blueSlider.value) / 255.0 alpha:1];
     [self refresh];
+}
+
+// Bam vao o ma mau -> keo bang len toan man hinh
+- (void)textFieldDidBeginEditing:(UITextField *)tf {
+    UISheetPresentationController *sp = self.navigationController.sheetPresentationController;
+    [sp animateChanges:^{ sp.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge; }];
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)tf {
