@@ -20,7 +20,7 @@
 			<key>colorKey</key>
 			<string>signalColor</string>
 			<key>label</key>
-			<string>Cột sóng và Wi‑Fi</string>
+			<string>Cột sóng và Wi‑Fi (khi không tách vạch)</string>
 		</dict>
 		<dict>
 			<key>action</key>
@@ -56,7 +56,111 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Kiểu "% trong" hiện số ngay trong icon. Khi đang sạc sẽ có thêm ⚡.</string>
+			<string>Vạch chưa có sóng sẽ hiện mờ. Khi bật, tweak tự vẽ cột sóng theo đúng số vạch iOS báo.</string>
+			<key>label</key>
+			<string>Cột sóng · mỗi vạch một màu</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>sigBars</string>
+			<key>label</key>
+			<string>Mỗi vạch một màu</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>sig1</string>
+			<key>label</key>
+			<string>Vạch 1 (thấp nhất)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>sig2</string>
+			<key>label</key>
+			<string>Vạch 2</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>sig3</string>
+			<key>label</key>
+			<string>Vạch 3</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>sig4</string>
+			<key>label</key>
+			<string>Vạch 4 (cao nhất)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Wi‑Fi · mỗi vạch một màu</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>wifiBars</string>
+			<key>label</key>
+			<string>Mỗi vạch một màu</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>wifi1</string>
+			<key>label</key>
+			<string>Vạch 1 (trong cùng)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>wifi2</string>
+			<key>label</key>
+			<string>Vạch 2</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>wifi3</string>
+			<key>label</key>
+			<string>Vạch 3 (ngoài cùng)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Kiểu có "% trong" hiện số ngay trong icon. Các kiểu khác hiện % bên cạnh. Khi đang sạc có thêm ⚡.</string>
 			<key>label</key>
 			<string>Kiểu pin</string>
 		</dict>
@@ -80,6 +184,16 @@
 				<string>Dọc · viền</string>
 				<string>Dọc · mảnh</string>
 				<string>Vòng tròn · % trong</string>
+				<string>Ngang · bo tròn đặc</string>
+				<string>Ngang · 5 vạch</string>
+				<string>Ngang · 10 vạch nhỏ</string>
+				<string>Dọc · 4 vạch</string>
+				<string>Vòng tròn mảnh</string>
+				<string>Nửa vòng (đồng hồ)</string>
+				<string>Chấm tròn đầy dần</string>
+				<string>Thanh mảnh</string>
+				<string>Trái tim</string>
+				<string>Tia sét</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -90,6 +204,16 @@
 				<integer>4</integer>
 				<integer>5</integer>
 				<integer>6</integer>
+				<integer>7</integer>
+				<integer>8</integer>
+				<integer>9</integer>
+				<integer>10</integer>
+				<integer>11</integer>
+				<integer>12</integer>
+				<integer>13</integer>
+				<integer>14</integer>
+				<integer>15</integer>
+				<integer>16</integer>
 			</array>
 		</dict>
 	</array>

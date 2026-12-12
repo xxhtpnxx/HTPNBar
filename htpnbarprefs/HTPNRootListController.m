@@ -18,7 +18,9 @@ static NSDictionary *HTPNDefaultColors(void) {
              @"pill0": @"#1D9E75", @"pill1": @"#E24B4A", @"pill2": @"#1D9E75",
              @"pill3": @"#1D9E75", @"pill4": @"#E24B4A", @"pill5": @"#1D9E75",
              @"signalColor": @"#E24B4A", @"netColor": @"#E24B4A",
-             @"batteryColor": @"#5DCAA5", @"speedColor": @"#F09595", @"iconColor": @"#FFFFFF"};
+             @"batteryColor": @"#5DCAA5", @"speedColor": @"#F09595", @"iconColor": @"#FFFFFF",
+             @"sig1": @"#E24B4A", @"sig2": @"#EF9F27", @"sig3": @"#5DCAA5", @"sig4": @"#378ADD",
+             @"wifi1": @"#5DCAA5", @"wifi2": @"#378ADD", @"wifi3": @"#7F77DD"};
 }
 
 static NSDictionary *HTPNThemes(void) {
@@ -147,7 +149,8 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 @property (nonatomic, strong) UISegmentedControl *countSeg;
 @property (nonatomic, strong) NSArray<UIButton *> *stopButtons;
 @property (nonatomic, strong) UILabel *selLabel;
-@property (nonatomic, strong) UISlider *hueSlider, *satSlider, *briSlider;
+@property (nonatomic, strong) UISlider *redSlider, *greenSlider, *blueSlider;
+@property (nonatomic, strong) NSMutableArray<UILabel *> *rgbLabels;
 @property (nonatomic, strong) UITextField *hexField;
 @end
 
@@ -177,10 +180,19 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     l.font = [UIFont systemFontOfSize:14];
     [l.widthAnchor constraintEqualToConstant:72].active = YES;
     UISlider *s = [UISlider new];
+    s.minimumValue = 0;
+    s.maximumValue = 255;
+    UILabel *val = [UILabel new];
+    val.font = [UIFont monospacedDigitSystemFontOfSize:14 weight:UIFontWeightSemibold];
+    val.textAlignment = NSTextAlignmentRight;
+    [val.widthAnchor constraintEqualToConstant:36].active = YES;
+    if (!self.rgbLabels) self.rgbLabels = [NSMutableArray array];
+    [self.rgbLabels addObject:val];
     __weak typeof(self) ws = self;
     [s addAction:[UIAction actionWithHandler:^(UIAction *a) { [ws slidersChanged]; }] forControlEvents:UIControlEventValueChanged];
     [row addArrangedSubview:l];
     [row addArrangedSubview:s];
+    [row addArrangedSubview:val];
     [stack addArrangedSubview:row];
     return s;
 }
@@ -320,10 +332,13 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     }
 
     // Tinh chinh
-    [st addArrangedSubview:[self header:@"TINH CHỈNH MÀU ĐANG CHỌN"]];
-    self.hueSlider = [self sliderTitled:@"Sắc độ" into:st];
-    self.satSlider = [self sliderTitled:@"Độ đậm" into:st];
-    self.briSlider = [self sliderTitled:@"Độ sáng" into:st];
+    [st addArrangedSubview:[self header:@"TINH CHỈNH RGB (0 – 255)"]];
+    self.redSlider = [self sliderTitled:@"Đỏ (R)" into:st];
+    self.greenSlider = [self sliderTitled:@"Lục (G)" into:st];
+    self.blueSlider = [self sliderTitled:@"Lam (B)" into:st];
+    self.redSlider.minimumTrackTintColor = UIColor.systemRedColor;
+    self.greenSlider.minimumTrackTintColor = UIColor.systemGreenColor;
+    self.blueSlider.minimumTrackTintColor = UIColor.systemBlueColor;
     UIStackView *hexRow = [UIStackView new];
     hexRow.axis = UILayoutConstraintAxisHorizontal;
     hexRow.spacing = 10;
@@ -370,16 +385,21 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
         b.layer.borderColor = (i == self.sel ? UIColor.systemBlueColor : UIColor.separatorColor).CGColor;
     }
     self.selLabel.text = self.count > 1 ? [NSString stringWithFormat:@"Đang chỉnh màu %ld", (long)self.sel + 1] : @"Màu đang chọn";
-    CGFloat h = 0, s = 0, b = 0, a = 0;
-    [self.colors[self.sel] getHue:&h saturation:&s brightness:&b alpha:&a];
-    self.hueSlider.value = h;
-    self.satSlider.value = s;
-    self.briSlider.value = b;
+    CGFloat r = 0, g = 0, b = 0, a = 0;
+    [self.colors[self.sel] getRed:&r green:&g blue:&b alpha:&a];
+    CGFloat vals[3] = {r, g, b};
+    NSArray *sl = @[self.redSlider, self.greenSlider, self.blueSlider];
+    for (int i = 0; i < 3; i++) {
+        int v = (int)lround(MIN(1, MAX(0, vals[i])) * 255);
+        ((UISlider *)sl[i]).value = v;
+        if (i < (int)self.rgbLabels.count) self.rgbLabels[i].text = [NSString stringWithFormat:@"%d", v];
+    }
     if (!self.hexField.isFirstResponder) self.hexField.text = HTPNHex(self.colors[self.sel]);
 }
 
 - (void)slidersChanged {
-    self.colors[self.sel] = [UIColor colorWithHue:self.hueSlider.value saturation:self.satSlider.value brightness:self.briSlider.value alpha:1];
+    self.colors[self.sel] = [UIColor colorWithRed:roundf(self.redSlider.value) / 255.0 green:roundf(self.greenSlider.value) / 255.0
+                                             blue:roundf(self.blueSlider.value) / 255.0 alpha:1];
     [self refresh];
 }
 
@@ -412,9 +432,15 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 
 @implementation HTPNStepperCell
 
+- (double)prop:(NSString *)k def:(double)d {
+    id v = [self.specifier propertyForKey:k];
+    return [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : d;
+}
+
 - (UIButton *)jump:(double)delta {
     UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-    [b setTitle:delta > 0 ? @"+1" : @"\u22121" forState:UIControlStateNormal];
+    NSString *n = fabs(delta) >= 1 ? [NSString stringWithFormat:@"%.0f", fabs(delta)] : [NSString stringWithFormat:@"%.1f", fabs(delta)];
+    [b setTitle:[NSString stringWithFormat:@"%@%@", delta > 0 ? @"+" : @"\u2212", n] forState:UIControlStateNormal];
     b.titleLabel.font = [UIFont monospacedDigitSystemFontOfSize:15 weight:UIFontWeightSemibold];
     b.frame = CGRectMake(0, 0, 34, 32);
     __weak typeof(self) ws = self;
@@ -429,17 +455,21 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     if ((self = [super initWithStyle:UITableViewCellStyleDefault reuseIdentifier:rid specifier:spec])) {
         self.selectionStyle = UITableViewCellSelectionStyleNone;
         _stepper = [UIStepper new];
-        _stepper.minimumValue = -10;
-        _stepper.maximumValue = 10;
-        _stepper.stepValue = 0.1;
+        // Mac dinh: vi tri -10..10 buoc 0.1; plist co the dat min / max / step / jump / suffix
+        _stepper.minimumValue = [self prop:@"min" def:-10];
+        _stepper.maximumValue = [self prop:@"max" def:10];
+        _stepper.stepValue = [self prop:@"step" def:0.1];
         _stepper.autorepeat = YES;
         __weak typeof(self) ws = self;
         [_stepper addAction:[UIAction actionWithHandler:^(UIAction *a) { [ws changed]; }] forControlEvents:UIControlEventValueChanged];
         _valueLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 50, 32)];
+        _valueLabel.adjustsFontSizeToFitWidth = YES;
+        _valueLabel.minimumScaleFactor = 0.6;
         _valueLabel.font = [UIFont monospacedDigitSystemFontOfSize:17 weight:UIFontWeightSemibold];
         _valueLabel.textAlignment = NSTextAlignmentCenter;
 
-        UIButton *minus = [self jump:-1], *plus = [self jump:1];
+        double jumpBy = [self prop:@"jump" def:1];
+        UIButton *minus = [self jump:-jumpBy], *plus = [self jump:jumpBy];
         CGSize ss = _stepper.intrinsicContentSize;
         UIView *box = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 34 + 50 + 34 + 6 + ss.width, 32)];
         minus.frame = CGRectMake(0, 0, 34, 32);
@@ -458,18 +488,26 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 - (void)refreshCellContentsWithSpecifier:(PSSpecifier *)spec {
     [super refreshCellContentsWithSpecifier:spec];
     id v = [spec.target respondsToSelector:@selector(readPreferenceValue:)] ? [spec.target readPreferenceValue:spec] : nil;
-    self.stepper.value = [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : 0;
+    self.stepper.value = [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : [self prop:@"default" def:0];
     [self updateLabel];
 }
 
+- (double)rounded {
+    double step = self.stepper.stepValue > 0 ? self.stepper.stepValue : 0.1;
+    return round(self.stepper.value / step) * step;
+}
+
 - (void)updateLabel {
-    double d = round(self.stepper.value * 10) / 10;
-    self.valueLabel.text = fabs(d) < 0.05 ? @"0.0" : [NSString stringWithFormat:@"%.1f", d];
-    self.valueLabel.textColor = fabs(d) < 0.05 ? UIColor.secondaryLabelColor : UIColor.labelColor;
+    double d = [self rounded];
+    BOOL whole = self.stepper.stepValue >= 1;
+    NSString *suffix = [self.specifier propertyForKey:@"suffix"] ?: @"";
+    NSString *num = whole ? [NSString stringWithFormat:@"%.0f", d] : (fabs(d) < 0.05 ? @"0.0" : [NSString stringWithFormat:@"%.1f", d]);
+    self.valueLabel.text = [num stringByAppendingString:suffix];
+    self.valueLabel.textColor = (!whole && fabs(d) < 0.05) ? UIColor.secondaryLabelColor : UIColor.labelColor;
 }
 
 - (void)changed {
-    double d = round(self.stepper.value * 10) / 10;
+    double d = [self rounded];
     self.stepper.value = d;
     [self updateLabel];
     PSSpecifier *spec = self.specifier;

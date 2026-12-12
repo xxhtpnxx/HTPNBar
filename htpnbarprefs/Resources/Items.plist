@@ -30,6 +30,36 @@
 			<key>label</key>
 			<string>Thêm chữ GB sau dung lượng</string>
 		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Bao nhiêu phút quét lại dung lượng trống một lần (1 – 240 phút). Quét thưa hơn thì đỡ tốn pin hơn. Số lần sạc, nhiệt độ và độ chai pin vẫn cập nhật mỗi phút.</string>
+			<key>label</key>
+			<string>Quét dung lượng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>10</integer>
+			<key>jump</key>
+			<integer>10</integer>
+			<key>key</key>
+			<string>storageMinutes</string>
+			<key>label</key>
+			<string>Mỗi</string>
+			<key>max</key>
+			<integer>240</integer>
+			<key>min</key>
+			<integer>1</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> phút</string>
+		</dict>
 	</array>
 	<key>title</key>
 	<string>Ô thông tin</string>

@@ -28,7 +28,7 @@ static uint64_t gS[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
-static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey;
+static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey;
 
 #define ON (gS[S_ENABLED] != 0)
 #define INFO          gS[S_INFO]
@@ -172,11 +172,21 @@ static NSNumber *HTPNNum(NSDictionary *d, NSString *key) {
     return [v isKindOfClass:NSNumber.class] ? v : nil;
 }
 
+static CFAbsoluteTime gLastStorageScan = 0;
+static uint64_t gStorageGB = 0;
+
 static void HTPNCollect(void) {
     uint64_t storage = 0, cycles = 0, temp = 0, health = 0;
-    NSDictionary *fs = [[NSFileManager defaultManager] attributesOfFileSystemForPath:@"/private/var" error:nil];
-    NSNumber *freeSize = HTPNNum(fs, NSFileSystemFreeSize);
-    if (freeSize) storage = MIN(0xFFFFULL, freeSize.unsignedLongLongValue / 1000000000ULL);
+    // Dung luong: chi quet lai sau so phut da chon (1-240)
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    double every = MAX(1, MIN(240, (double)gS[S_STORAGEMIN])) * 60.0;
+    if (gLastStorageScan == 0 || now - gLastStorageScan >= every - 5) {
+        NSDictionary *fs = [[NSFileManager defaultManager] attributesOfFileSystemForPath:@"/private/var" error:nil];
+        NSNumber *freeSize = HTPNNum(fs, NSFileSystemFreeSize);
+        if (freeSize) gStorageGB = MIN(0xFFFFULL, freeSize.unsignedLongLongValue / 1000000000ULL);
+        gLastStorageScan = now;
+    }
+    storage = gStorageGB;
 
     io_object_t svc = IOServiceGetMatchingService(0, IOServiceMatching("AppleSmartBattery"));
     if (svc) {
@@ -550,13 +560,24 @@ static UIColor *HTPNBatteryColor(void) {
 
 @implementation HTPNBatteryGlyph
 
+// 2..16: kieu icon pin tu ve
 + (CGSize)sizeForStyle:(NSInteger)style {
     switch (style) {
-        case 2: return CGSizeMake(25, 12);
-        case 3: return CGSizeMake(31, 14);
-        case 4: return CGSizeMake(9, 15);
-        case 5: return CGSizeMake(6, 15);
-        case 6: return CGSizeMake(17, 17);
+        case 2:  return CGSizeMake(25, 12);   // ngang vien
+        case 3:  return CGSizeMake(31, 14);   // ngang % trong
+        case 4:  return CGSizeMake(9, 15);    // doc vien
+        case 5:  return CGSizeMake(6, 15);    // doc manh
+        case 6:  return CGSizeMake(17, 17);   // vong tron % trong
+        case 7:  return CGSizeMake(24, 11);   // ngang bo tron dac
+        case 8:  return CGSizeMake(28, 12);   // ngang 5 vach
+        case 9:  return CGSizeMake(31, 10);   // ngang 10 vach nho
+        case 10: return CGSizeMake(11, 16);   // doc 4 vach
+        case 11: return CGSizeMake(14, 14);   // vong tron manh
+        case 12: return CGSizeMake(22, 13);   // nua vong (dong ho)
+        case 13: return CGSizeMake(13, 13);   // cham tron day dan
+        case 14: return CGSizeMake(26, 5);    // thanh manh
+        case 15: return CGSizeMake(15, 14);   // trai tim
+        case 16: return CGSizeMake(11, 16);   // tia set
         default: return CGSizeZero;
     }
 }
@@ -578,7 +599,7 @@ static UIColor *HTPNBatteryColor(void) {
     [t drawAtPoint:CGPointMake(CGRectGetMidX(r) - s.width / 2, CGRectGetMidY(r) - s.height / 2) withAttributes:a];
 }
 
-// To mau hinh: mau don, hoac 2 mau ket hop cat theo hinh
+// To mau hinh: mau don, hoac 2-3 mau ket hop cat theo hinh
 - (void)paint:(UIBezierPath *)p stroke:(BOOL)stroke {
     UIColor *c = self.color ?: UIColor.whiteColor;
     if (!self.grad || self.gradColors.count < 2) {
@@ -600,63 +621,206 @@ static UIColor *HTPNBatteryColor(void) {
     CGContextRestoreGState(ctx);
 }
 
+- (UIColor *)dim { return [(self.color ?: UIColor.whiteColor) colorWithAlphaComponent:0.35]; }
+
+// Hinh nen mo + phan day theo muc pin (ngang: trai->phai, doc: duoi->tren)
+- (void)fillShape:(UIBezierPath *)shape level:(CGFloat)lv vertical:(BOOL)vertical {
+    [[self dim] setFill];
+    [shape fill];
+    CGRect b = shape.bounds, part = b;
+    if (vertical) { part.size.height = b.size.height * lv; part.origin.y = CGRectGetMaxY(b) - part.size.height; }
+    else part.size.width = b.size.width * lv;
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    CGContextSaveGState(ctx);
+    [shape addClip];
+    [self paint:[UIBezierPath bezierPathWithRect:part] stroke:NO];
+    CGContextRestoreGState(ctx);
+}
+
+- (void)segments:(NSInteger)n inRect:(CGRect)r level:(CGFloat)lv vertical:(BOOL)vertical {
+    CGFloat gap = 1.5;
+    NSInteger on = lv <= 0 ? 0 : (NSInteger)ceil(lv * n);
+    for (NSInteger i = 0; i < n; i++) {
+        CGRect seg;
+        if (vertical) {
+            CGFloat h = (r.size.height - gap * (n - 1)) / n;
+            seg = CGRectMake(r.origin.x, CGRectGetMaxY(r) - (i + 1) * h - i * gap, r.size.width, h);
+        } else {
+            CGFloat w = (r.size.width - gap * (n - 1)) / n;
+            seg = CGRectMake(r.origin.x + i * (w + gap), r.origin.y, w, r.size.height);
+        }
+        UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:seg cornerRadius:1];
+        if (i < on) [self paint:p stroke:NO];
+        else { [[self dim] setFill]; [p fill]; }
+    }
+}
+
+- (void)arcFrom:(CGFloat)a0 sweep:(CGFloat)sweep center:(CGPoint)c radius:(CGFloat)r width:(CGFloat)lw level:(CGFloat)lv {
+    UIBezierPath *track = [UIBezierPath bezierPathWithArcCenter:c radius:r startAngle:a0 endAngle:a0 + sweep clockwise:YES];
+    track.lineWidth = lw;
+    track.lineCapStyle = kCGLineCapRound;
+    [[self dim] setStroke];
+    [track stroke];
+    if (lv <= 0) return;
+    UIBezierPath *arc = [UIBezierPath bezierPathWithArcCenter:c radius:r startAngle:a0 endAngle:a0 + sweep * lv clockwise:YES];
+    arc.lineWidth = lw;
+    arc.lineCapStyle = kCGLineCapRound;
+    [self paint:arc stroke:YES];
+}
+
 - (void)drawRect:(CGRect)rect {
-    UIColor *c = self.color ?: UIColor.whiteColor;
-    UIColor *dim = [c colorWithAlphaComponent:0.45];
+    UIColor *dim = [self dim];
     CGFloat lv = MAX(0, MIN(1, self.level));
     CGRect b = self.bounds;
     CGFloat w = b.size.width, h = b.size.height;
     NSString *pct = [NSString stringWithFormat:@"%d", (int)lround(lv * 100)];
-
-    if (self.style == 2 || self.style == 3) {
-        CGRect body = CGRectMake(0.5, 0.5, w - 3.5, h - 1);
-        CGRect pin = CGRectMake(w - 2.5, h / 2 - 2, 2, 4);
-        [dim setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:pin cornerRadius:1] fill];
-        if (self.style == 2) {
-            UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:3];
+    switch (self.style) {
+        case 2: case 3: case 7: case 8: case 9: {
+            CGRect body = CGRectMake(0.5, 0.5, w - 3.5, h - 1);
+            [dim setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(w - 2.5, h / 2 - 2, 2, 4) cornerRadius:1] fill];
+            if (self.style == 2) {
+                UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:3];
+                p.lineWidth = 1;
+                [dim setStroke];
+                [p stroke];
+                CGRect in = CGRectInset(body, 2, 2);
+                in.size.width *= lv;
+                [self paint:[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:1.5] stroke:NO];
+            } else if (self.style == 3) {
+                [self fillShape:[UIBezierPath bezierPathWithRoundedRect:body cornerRadius:4] level:lv vertical:NO];
+                [self drawText:pct inRect:body size:h - 4];
+            } else if (self.style == 7) {
+                [self fillShape:[UIBezierPath bezierPathWithRoundedRect:body cornerRadius:body.size.height / 2] level:lv vertical:NO];
+            } else {
+                UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:3];
+                p.lineWidth = 1;
+                [dim setStroke];
+                [p stroke];
+                [self segments:self.style == 8 ? 5 : 10 inRect:CGRectInset(body, 2, 2) level:lv vertical:NO];
+            }
+            break;
+        }
+        case 4: case 5: case 10: {
+            [dim setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(w * 0.25, 0, w * 0.5, 1.5) cornerRadius:0.75] fill];
+            CGRect body = CGRectMake(0.5, 2, w - 1, h - 2.5);
+            UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:self.style == 5 ? 1.5 : 2];
             p.lineWidth = 1;
             [dim setStroke];
             [p stroke];
-            CGRect in = CGRectInset(body, 2, 2);
-            in.size.width *= lv;
-            [self paint:[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:1.5] stroke:NO];
+            if (self.style == 10) {
+                [self segments:4 inRect:CGRectInset(body, 1.5, 1.5) level:lv vertical:YES];
+            } else {
+                CGRect in = CGRectInset(body, self.style == 4 ? 1.5 : 1, 1.5);
+                CGFloat fh = in.size.height * lv;
+                in.origin.y += in.size.height - fh;
+                in.size.height = fh;
+                [self paint:[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:1] stroke:NO];
+            }
+            break;
+        }
+        case 6:
+            [self arcFrom:-M_PI_2 sweep:2 * M_PI center:CGPointMake(w / 2, h / 2) radius:MIN(w, h) / 2 - 1.5 width:2 level:lv];
+            [self drawText:pct inRect:b size:lv >= 1 ? 6 : 7];
+            break;
+        case 11:
+            [self arcFrom:-M_PI_2 sweep:2 * M_PI center:CGPointMake(w / 2, h / 2) radius:MIN(w, h) / 2 - 1 width:1.5 level:lv];
+            break;
+        case 12:
+            [self arcFrom:M_PI sweep:M_PI center:CGPointMake(w / 2, h - 1.5) radius:MIN(w / 2, h) - 2 width:2.5 level:lv];
+            break;
+        case 13:
+            [self fillShape:[UIBezierPath bezierPathWithOvalInRect:CGRectInset(b, 0.5, 0.5)] level:lv vertical:YES];
+            break;
+        case 14:
+            [self fillShape:[UIBezierPath bezierPathWithRoundedRect:b cornerRadius:h / 2] level:lv vertical:NO];
+            break;
+        case 15: {
+            UIBezierPath *p = [UIBezierPath bezierPath];
+            [p moveToPoint:CGPointMake(w / 2, h)];
+            [p addCurveToPoint:CGPointMake(0, h * 0.3) controlPoint1:CGPointMake(w * 0.1, h * 0.75) controlPoint2:CGPointMake(0, h * 0.5)];
+            [p addArcWithCenter:CGPointMake(w * 0.25, h * 0.28) radius:w * 0.25 startAngle:M_PI endAngle:0 clockwise:YES];
+            [p addArcWithCenter:CGPointMake(w * 0.75, h * 0.28) radius:w * 0.25 startAngle:M_PI endAngle:0 clockwise:YES];
+            [p addCurveToPoint:CGPointMake(w / 2, h) controlPoint1:CGPointMake(w, h * 0.5) controlPoint2:CGPointMake(w * 0.9, h * 0.75)];
+            [p closePath];
+            [self fillShape:p level:lv vertical:YES];
+            break;
+        }
+        case 16: {
+            CGFloat pts[][2] = {{0.62, 0}, {0.08, 0.56}, {0.45, 0.56}, {0.35, 1}, {0.92, 0.42}, {0.55, 0.42}, {0.72, 0}};
+            UIBezierPath *p = [UIBezierPath bezierPath];
+            for (int i = 0; i < 7; i++) {
+                CGPoint pt = CGPointMake(pts[i][0] * w, pts[i][1] * h);
+                if (i == 0) [p moveToPoint:pt]; else [p addLineToPoint:pt];
+            }
+            [p closePath];
+            [self fillShape:p level:lv vertical:YES];
+            break;
+        }
+        default: break;
+    }
+}
+
+@end
+
+#pragma mark - Cot song / Wi-Fi tu ve: moi vach mot mau
+
+@interface HTPNSignalGlyph : UIView
+@property (nonatomic, assign) BOOL wifi;
+@property (nonatomic, assign) NSInteger bars;
+@property (nonatomic, assign) NSInteger active;
+@property (nonatomic, strong) NSArray<UIColor *> *colors;
+@end
+
+@implementation HTPNSignalGlyph
+
+- (instancetype)initWithFrame:(CGRect)f {
+    if ((self = [super initWithFrame:f])) {
+        self.opaque = NO;
+        self.backgroundColor = UIColor.clearColor;
+        self.userInteractionEnabled = NO;
+        self.contentMode = UIViewContentModeRedraw;
+    }
+    return self;
+}
+
+- (UIColor *)colorAt:(NSInteger)i on:(BOOL)on {
+    UIColor *c = i < (NSInteger)self.colors.count ? self.colors[i] : UIColor.whiteColor;
+    return on ? c : [c colorWithAlphaComponent:0.25];
+}
+
+- (void)drawRect:(CGRect)rect {
+    CGFloat w = self.bounds.size.width, h = self.bounds.size.height;
+    if (!self.wifi) {
+        NSInteger n = MAX(1, MIN(4, self.bars));
+        CGFloat gap = 1.5, bw = (w - gap * (n - 1)) / n;
+        for (NSInteger i = 0; i < n; i++) {
+            CGFloat bh = h * (0.35 + 0.65 * i / MAX(1, n - 1));
+            UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(i * (bw + gap), h - bh, bw, bh) cornerRadius:MIN(1.2, bw / 2)];
+            [[self colorAt:i on:i < self.active] setFill];
+            [p fill];
+        }
+        return;
+    }
+    // Wi-Fi: 3 vong quat; vong trong cung la hinh quat
+    NSInteger n = MAX(1, MIN(3, self.bars));
+    CGPoint c = CGPointMake(w / 2, h - 0.5);
+    CGFloat R = MIN(h - 0.5, w / 1.42), a0 = -M_PI * 0.75, a1 = -M_PI * 0.25;
+    CGFloat band = R / (n * 1.0 + (n - 1) * 0.35), gap = band * 0.35;
+    for (NSInteger i = 0; i < n; i++) {
+        CGFloat r0 = i * (band + gap), r1 = r0 + band;
+        UIBezierPath *p = [UIBezierPath bezierPath];
+        if (i == 0) {
+            [p moveToPoint:c];
+            [p addArcWithCenter:c radius:r1 startAngle:a0 endAngle:a1 clockwise:YES];
         } else {
-            [dim setFill];
-            [[UIBezierPath bezierPathWithRoundedRect:body cornerRadius:4] fill];
-            CGRect in = body;
-            in.size.width *= lv;
-            [self paint:[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:4] stroke:NO];
-            [self drawText:pct inRect:body size:h - 4];
+            [p addArcWithCenter:c radius:r1 startAngle:a0 endAngle:a1 clockwise:YES];
+            [p addArcWithCenter:c radius:r0 startAngle:a1 endAngle:a0 clockwise:NO];
         }
-    } else if (self.style == 4 || self.style == 5) {
-        CGRect pin = CGRectMake(w * 0.25, 0, w * 0.5, 1.5);
-        CGRect body = CGRectMake(0.5, 2, w - 1, h - 2.5);
-        [dim setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:pin cornerRadius:0.75] fill];
-        UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:self.style == 4 ? 2 : 1.5];
-        p.lineWidth = 1;
-        [dim setStroke];
-        [p stroke];
-        CGRect in = CGRectInset(body, self.style == 4 ? 1.5 : 1, 1.5);
-        CGFloat fh = in.size.height * lv;
-        in.origin.y += in.size.height - fh;
-        in.size.height = fh;
-        [self paint:[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:1] stroke:NO];
-    } else if (self.style == 6) {
-        CGPoint ctr = CGPointMake(w / 2, h / 2);
-        CGFloat r = MIN(w, h) / 2 - 1.5;
-        UIBezierPath *track = [UIBezierPath bezierPathWithArcCenter:ctr radius:r startAngle:0 endAngle:2 * M_PI clockwise:YES];
-        track.lineWidth = 2;
-        [dim setStroke];
-        [track stroke];
-        if (lv > 0) {
-            UIBezierPath *arc = [UIBezierPath bezierPathWithArcCenter:ctr radius:r startAngle:-M_PI_2 endAngle:-M_PI_2 + 2 * M_PI * lv clockwise:YES];
-            arc.lineWidth = 2;
-            arc.lineCapStyle = kCGLineCapRound;
-            [self paint:arc stroke:YES];
-        }
-        [self drawText:pct inRect:b size:lv >= 1 ? 6 : 7];
+        [p closePath];
+        [[self colorAt:i on:i < self.active] setFill];
+        [p fill];
     }
 }
 
@@ -779,6 +943,57 @@ static void HTPNStyleBattery(UIView *bv) {
 }
 
 // dx: so diem day cum song / Wi-Fi / 5G sang trai de nhuong cho pin (khong de pin de len)
+static NSInteger HTPNIntProp(id obj, NSString *name, NSInteger def) {
+    SEL s = NSSelectorFromString(name);
+    if (![obj respondsToSelector:s]) return def;
+    return ((NSInteger (*)(id, SEL))objc_msgSend)(obj, s);
+}
+
+static BOOL HTPNIsWifiView(UIView *v) {
+    return [NSStringFromClass(v.class) rangeOfString:@"Wifi" options:NSCaseInsensitiveSearch].location != NSNotFound;
+}
+
+static UIView *HTPNStatusBarOf(UIView *v) {
+    static Class sbc = nil;
+    if (!sbc) sbc = objc_getClass("_UIStatusBar");
+    for (UIView *p = v.superview; p; p = p.superview)
+        if ([p isKindOfClass:sbc]) return p;
+    return nil;
+}
+
+// Cot song / Wi-Fi: khi bat "moi vach mot mau" thi an hinh goc va ve ban rieng
+static void HTPNUpdateSignalGlyph(UIView *v) {
+    UIView *sb = HTPNStatusBarOf(v);
+    HTPNSignalGlyph *g = objc_getAssociatedObject(v, &kSigGlyphKey);
+    BOOL wifi = HTPNIsWifiView(v);
+    BOOL perBar = ON && sb && gS[wifi ? S_WIFIBARS : S_SIGBARS];
+    if (!perBar) {
+        if (g) g.hidden = YES;
+        if (v.layer.opacity == 0) v.layer.opacity = 1;
+        return;
+    }
+    if (!g) {
+        g = [[HTPNSignalGlyph alloc] initWithFrame:CGRectZero];
+        objc_setAssociatedObject(v, &kSigGlyphKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (g.superview != sb) [sb addSubview:g];
+    if (v.layer.opacity != 0) v.layer.opacity = 0;
+    g.hidden = v.hidden || v.alpha < 0.01 || !v.window;
+    g.wifi = wifi;
+    g.bars = HTPNIntProp(v, @"numberOfBars", wifi ? 3 : 4);
+    g.active = HTPNIntProp(v, @"numberOfActiveBars", g.bars);
+    g.colors = wifi ? @[HTPNColor(gS[S_WIFI1]), HTPNColor(gS[S_WIFI2]), HTPNColor(gS[S_WIFI3])]
+                    : @[HTPNColor(gS[S_SIG1]), HTPNColor(gS[S_SIG2]), HTPNColor(gS[S_SIG3]), HTPNColor(gS[S_SIG4])];
+    CGFloat dx = [objc_getAssociatedObject(sb, &kShiftKey) doubleValue];
+    CGRect b = v.bounds;
+    CGRect r = CGRectMake(v.center.x - b.size.width / 2, v.center.y - b.size.height / 2, b.size.width, b.size.height);
+    r = [v.superview convertRect:r toView:sb];
+    r.origin.x -= dx;
+    r.origin.y += HTPNOffK(HTPNScreenOf(sb), wifi ? OFF_WIFI : OFF_SIGNAL);
+    g.frame = r;
+    [g setNeedsDisplay];
+}
+
 // tdx: do lech ngang cua gio de nhuong cho chu "Thu"
 static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
     static Class sigCls = nil, strCls = nil, batCls = nil;
@@ -791,8 +1006,9 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
         } else if (sigCls && [v isKindOfClass:sigCls]) {
             HTPNSetColorProp(v, @"activeColor", HTPNPaint(S_SIGNAL, v.bounds.size));
             HTPNSetColorProp(v, @"inactiveColor", [HTPNColor(gS[S_SIGNAL]) colorWithAlphaComponent:0.3]);
-            BOOL wifi = [NSStringFromClass(v.class) rangeOfString:@"Wifi" options:NSCaseInsensitiveSearch].location != NSNotFound;
+            BOOL wifi = HTPNIsWifiView(v);
             HTPNShift(v, -dx, HTPNOffK(scr, wifi ? OFF_WIFI : OFF_SIGNAL));
+            HTPNUpdateSignalGlyph(v);
         } else if (strCls && [v isKindOfClass:strCls]) {
             UILabel *l = (UILabel *)v;
             if (HTPNIsNetType(l.text)) {
@@ -885,7 +1101,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
     CGFloat right = CGRectGetMaxX(r), midY = CGRectGetMidY(r);
     CGFloat used = 0;
 
-    BOOL hasGlyph = mode >= 2 && mode <= 6;
+    BOOL hasGlyph = mode >= 2 && mode <= 16;
     BOOL textInside = mode == 3 || mode == 6;
     if (hasGlyph) {
         CGSize gs = [HTPNBatteryGlyph sizeForStyle:mode];
@@ -1039,6 +1255,12 @@ static void HTPNRefreshSpeed(void) {
 %end
 %end
 
+static void (*HTPNOrigSetActive)(id, SEL, NSInteger) = NULL;
+static void HTPNHookSetActive(id self, SEL _cmd, NSInteger n) {
+    HTPNOrigSetActive(self, _cmd, n);
+    HTPNUpdateSignalGlyph((UIView *)self);
+}
+
 %ctor {
     @autoreleasepool {
         gIsSB = [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"];
@@ -1062,12 +1284,17 @@ static void HTPNRefreshSpeed(void) {
         if (objc_getClass("_UIStatusBarStringView")) %init(StringGroup);
         if (objc_getClass("_UIStatusBarSignalView")) %init(SignalGroup);
         if (objc_getClass("_UIBatteryView")) %init(BatteryGroup);
+        Class sigCls = objc_getClass("_UIStatusBarSignalView");
+        SEL setActive = sel_registerName("setNumberOfActiveBars:");
+        if (sigCls && class_getInstanceMethod(sigCls, setActive))
+            MSHookMessageEx(sigCls, setActive, (IMP)HTPNHookSetActive, (IMP *)&HTPNOrigSetActive);
 
         if (gIsSB) {
             int t3 = 0, t4 = 0;
             // Trang Cai dat da tu day cai dat sang -> SpringBoard chi can doc lai va bat/tat timer
             notify_register_dispatch(kHTPNNotifyPrefs, &t3, dispatch_get_main_queue(), ^(int t) {
                 HTPNReadAll();
+                gLastStorageScan = 0;
                 if (!gScreenOff) HTPNStartTimers();
             });
             notify_register_dispatch("com.apple.springboard.hasBlankedScreen", &t4, dispatch_get_main_queue(), ^(int t) {

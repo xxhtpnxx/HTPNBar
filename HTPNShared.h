@@ -18,7 +18,7 @@ enum { OFF_WEEKDAY = 0, OFF_TIME, OFF_SPEED, OFF_SIGNAL, OFF_WIFI, OFF_NET, OFF_
 enum {
     S_ENABLED = 0, S_WEEKDAY, S_RADIUS, S_TEXT,
     S_PILL0, S_PILL1, S_PILL2, S_PILL3, S_PILL4, S_PILL5,
-    S_SIGNAL, S_NET, S_BATTERY, S_BATMODE, S_BATAUTO,   // batteryMode: 0 chi %, 1 icon iOS, 2 ngang vien, 3 ngang % trong, 4 doc vien, 5 doc manh, 6 vong tron
+    S_SIGNAL, S_NET, S_BATTERY, S_BATMODE, S_BATAUTO,   // batteryMode: 0 chi %, 1 icon iOS, 2..16 icon tu ve (xem HTPNBatteryGlyph)
     S_SPDPOS, S_SPDFMT, S_SPDCOLOR,
     S_FONTSIZE, S_HEIGHT, S_PADX, S_GAP, S_BORDERW, S_BORDERC, S_MARGIN,
     S_OFF_FIRST, S_OFF_LAST = S_OFF_FIRST + 3 * OFF_COUNT - 1,   // 3 man hinh (chinh, khoa, trong app) x 15 phan
@@ -30,6 +30,9 @@ enum {
     S_GRAD0, S_GRAD1, S_GRAD2, S_GRAD3, S_GRAD4, S_GRAD5, S_GRAD6, S_GRAD7, S_GRAD8, S_GRAD9, S_GRAD10, S_GRAD11,   // 0 = 1 mau, 1 = 2 mau, 2 = 3 mau
     S_COLC0, S_COLC1, S_COLC2, S_COLC3, S_COLC4, S_COLC5, S_COLC6, S_COLC7, S_COLC8, S_COLC9, S_COLC10, S_COLC11,   // mau thu ba
     S_PILLWEIGHT, S_TIMEWEIGHT,                  // do dam: 0 rat manh .. 8 den
+    S_SIGBARS, S_SIG1, S_SIG2, S_SIG3, S_SIG4,   // cot song: moi vach mot mau
+    S_WIFIBARS, S_WIFI1, S_WIFI2, S_WIFI3,       // Wi-Fi: moi vach mot mau
+    S_STORAGEMIN,                                // quet dung luong moi N phut (1-240)
     S_PREF_COUNT,
     S_INFO = S_PREF_COUNT,   // dung luong | so lan sac | nhiet do | % pin chai
     S_SPEED,                 // KB/s xuong | KB/s len << 32
@@ -53,7 +56,10 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"pill0B", @"pill1B", @"pill2B", @"pill3B", @"pill4B", @"pill5B", @"textColorB", @"signalColorB", @"netColorB", @"batteryColorB", @"speedColorB", @"iconColorB",
     @"pill0G", @"pill1G", @"pill2G", @"pill3G", @"pill4G", @"pill5G", @"textColorG", @"signalColorG", @"netColorG", @"batteryColorG", @"speedColorG", @"iconColorG",
     @"pill0C", @"pill1C", @"pill2C", @"pill3C", @"pill4C", @"pill5C", @"textColorC", @"signalColorC", @"netColorC", @"batteryColorC", @"speedColorC", @"iconColorC",
-    @"pillWeight", @"timeWeight"
+    @"pillWeight", @"timeWeight",
+    @"sigBars", @"sig1", @"sig2", @"sig3", @"sig4",
+    @"wifiBars", @"wifi1", @"wifi2", @"wifi3",
+    @"storageMinutes"
 };
 
 static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
@@ -72,7 +78,10 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0x378ADD, 0xEF9F27, 0x378ADD, 0x378ADD, 0xEF9F27, 0x378ADD, 0xFAC775, 0xEF9F27, 0xEF9F27, 0x378ADD, 0xFAC775, 0x85B7EB,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0x7F77DD, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0xF4C0D1, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0xF4C0D1, 0xCECBF6,
-    6, 5
+    6, 5,
+    0, 0xE24B4A, 0xEF9F27, 0x5DCAA5, 0x378ADD,
+    0, 0x5DCAA5, 0x378ADD, 0x7F77DD,
+    10
 };
 
 // Cac cho co mau (thu tu khop voi S_COLB0.. va S_GRAD0..)
