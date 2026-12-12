@@ -504,23 +504,35 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 @interface HTPNStepperCell : PSTableCell
 @property (nonatomic, strong) UIStepper *stepper;
 @property (nonatomic, strong) UILabel *valueLabel;
+@property (nonatomic, strong) UIButton *minusButton, *plusButton;
+@property (nonatomic, assign) double jumpBy;
 @end
 
 @implementation HTPNStepperCell
 
-- (double)prop:(NSString *)k def:(double)d {
-    id v = [self.specifier propertyForKey:k];
+- (double)prop:(NSString *)k def:(double)d spec:(PSSpecifier *)spec {
+    id v = [spec propertyForKey:k];
     return [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : d;
 }
 
-- (UIButton *)jump:(double)delta {
+- (double)prop:(NSString *)k def:(double)d {
+    return [self prop:k def:d spec:self.specifier];
+}
+
+- (void)setJumpTitles {
+    double j = self.jumpBy > 0 ? self.jumpBy : 1;
+    NSString *n = j >= 1 ? [NSString stringWithFormat:@"%.0f", j] : [NSString stringWithFormat:@"%.1f", j];
+    [self.minusButton setTitle:[@"\u2212" stringByAppendingString:n] forState:UIControlStateNormal];
+    [self.plusButton setTitle:[@"+" stringByAppendingString:n] forState:UIControlStateNormal];
+}
+
+- (UIButton *)jump:(double)sign {
     UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-    NSString *n = fabs(delta) >= 1 ? [NSString stringWithFormat:@"%.0f", fabs(delta)] : [NSString stringWithFormat:@"%.1f", fabs(delta)];
-    [b setTitle:[NSString stringWithFormat:@"%@%@", delta > 0 ? @"+" : @"\u2212", n] forState:UIControlStateNormal];
     b.titleLabel.font = [UIFont monospacedDigitSystemFontOfSize:15 weight:UIFontWeightSemibold];
     b.frame = CGRectMake(0, 0, 34, 32);
     __weak typeof(self) ws = self;
     [b addAction:[UIAction actionWithHandler:^(UIAction *a) {
+        double delta = sign * (ws.jumpBy > 0 ? ws.jumpBy : 1);
         ws.stepper.value = MAX(ws.stepper.minimumValue, MIN(ws.stepper.maximumValue, ws.stepper.value + delta));
         [ws changed];
     }] forControlEvents:UIControlEventTouchUpInside];
@@ -547,8 +559,10 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
         _valueLabel.font = [UIFont monospacedDigitSystemFontOfSize:17 weight:UIFontWeightSemibold];
         _valueLabel.textAlignment = NSTextAlignmentCenter;
 
-        double jumpBy = [self prop:@"jump" def:1];
-        UIButton *minus = [self jump:-jumpBy], *plus = [self jump:jumpBy];
+        UIButton *minus = [self jump:-1], *plus = [self jump:1];
+        _minusButton = minus;
+        _plusButton = plus;
+        _jumpBy = 1;
         CGSize ss = _stepper.intrinsicContentSize;
         UIView *box = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 34 + 50 + 34 + 6 + ss.width, 32)];
         minus.frame = CGRectMake(0, 0, 34, 32);
@@ -590,8 +604,14 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 
 - (void)refreshCellContentsWithSpecifier:(PSSpecifier *)spec {
     [super refreshCellContentsWithSpecifier:spec];
+    // Doc gioi han tu plist o day (luc tao o, specifier co the chua co)
+    self.stepper.minimumValue = [self prop:@"min" def:-10 spec:spec];
+    self.stepper.maximumValue = [self prop:@"max" def:10 spec:spec];
+    self.stepper.stepValue = [self prop:@"step" def:0.1 spec:spec];
+    self.jumpBy = [self prop:@"jump" def:1 spec:spec];
+    [self setJumpTitles];
     id v = [spec.target respondsToSelector:@selector(readPreferenceValue:)] ? [spec.target readPreferenceValue:spec] : nil;
-    self.stepper.value = [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : [self prop:@"default" def:0];
+    self.stepper.value = [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : [self prop:@"default" def:0 spec:spec];
     [self updateLabel];
 }
 
