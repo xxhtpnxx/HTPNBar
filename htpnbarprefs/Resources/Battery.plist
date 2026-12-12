@@ -33,20 +33,10 @@
 			<string>Chữ 5G / LTE</string>
 		</dict>
 		<dict>
-			<key>action</key>
-			<string>pickColor:</string>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>colorKey</key>
-			<string>batteryColor</string>
-			<key>label</key>
-			<string>Pin (ruột pin và chữ %)</string>
-		</dict>
-		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Khi bật đổi màu theo mức, ruột pin và chữ % lấy 3 màu dưới đây thay cho màu Pin.</string>
+			<string>Ruột pin: 1 màu, 2–3 màu kết hợp, hoặc đổi màu theo % pin bằng 3 màu mức cao / vừa / thấp ở dưới.</string>
 			<key>label</key>
 			<string>Viên pin</string>
 		</dict>
@@ -61,6 +51,16 @@
 			<string>Viền pin</string>
 		</dict>
 		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>batteryColor</string>
+			<key>label</key>
+			<string>Ruột pin</string>
+		</dict>
+		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>default</key>
@@ -68,7 +68,41 @@
 			<key>key</key>
 			<string>batteryAuto</string>
 			<key>label</key>
-			<string>Ruột pin đổi màu theo mức pin</string>
+			<string>Ruột pin đổi màu theo % pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chữ % có màu riêng, hoặc cũng đổi màu theo % pin (dùng chung 3 màu mức ở dưới).</string>
+			<key>label</key>
+			<string>Chữ % pin</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>pctColor</string>
+			<key>label</key>
+			<string>Màu chữ % pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>pctAuto</string>
+			<key>label</key>
+			<string>Chữ % đổi màu theo % pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Màu theo mức pin</string>
 		</dict>
 		<dict>
 			<key>action</key>

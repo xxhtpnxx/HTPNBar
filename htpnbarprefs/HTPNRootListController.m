@@ -28,7 +28,7 @@ static NSArray *HTPNAllColorKeys(void) {
     [k addObjectsFromArray:@[@"borderColor", @"gradDir", @"batteryAuto", @"sigBars", @"sig1", @"sig2", @"sig3", @"sig4",
                              @"wifiBars", @"wifi1", @"wifi2", @"wifi3", @"timeColor", @"timeColorOn", @"weekdayColor",
                              @"sepOn", @"sepColor", @"batBorder", @"batHigh", @"batMid", @"batLow", @"storageText", @"speedPill",
-                             @"offBarMode", @"offBarAlpha", @"speedPillText", @"speedSplit", @"speedDown", @"speedUp",
+                             @"pctColor", @"pctAuto", @"offBarMode", @"offBarAlpha", @"speedPillText", @"speedSplit", @"speedDown", @"speedUp",
                              @"iconSplit", @"icRotationColor", @"icBluetoothColor", @"icLocationColor", @"icAlarmColor",
                              @"icFocusColor", @"icAirplaneColor", @"icVPNColor", @"icLowPowerColor"]];
     return k;
@@ -926,7 +926,11 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
             }
             if (!inside && st != 1) {
                 NSString *t = [NSString stringWithFormat:@"%d%%", (int)lround(lv * 100)];
-                NSDictionary *at = @{NSFontAttributeName: pf, NSForegroundColorAttributeName: c};
+                id pa = HTPNRead(@"pctAuto");
+                UIColor *pc = ([pa respondsToSelector:@selector(boolValue)] && [pa boolValue])
+                    ? (lv <= 0.2 ? HTPNColorFromHex(HTPNHexFor(@"batLow")) : lv <= 0.5 ? HTPNColorFromHex(HTPNHexFor(@"batMid")) : HTPNColorFromHex(HTPNHexFor(@"batHigh")))
+                    : HTPNColorFromHex(HTPNHexFor(@"pctColor"));
+                NSDictionary *at = @{NSFontAttributeName: pf, NSForegroundColorAttributeName: pc};
                 CGSize ts = [t sizeWithAttributes:at];
                 [t drawAtPoint:CGPointMake(ux, (H - ts.height) / 2) withAttributes:at];
             }

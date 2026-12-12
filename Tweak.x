@@ -507,13 +507,16 @@ static NSAttributedString *HTPNSpeedAttr(UIFont *font, UIColor *base) {
     return a;
 }
 
+// Mau theo muc pin: thap (<=20%), vua (<=50%), cao
+static UIColor *HTPNLevelColor(void) {
+    float lv = UIDevice.currentDevice.batteryLevel;
+    if (lv >= 0 && lv <= 0.2f) return HTPNColor(gS[S_BATLOW]);
+    if (lv >= 0 && lv <= 0.5f) return HTPNColor(gS[S_BATMID]);
+    return HTPNColor(gS[S_BATHIGH]);
+}
+
 static UIColor *HTPNBatteryColor(void) {
-    if (gS[S_BATAUTO]) {
-        float lv = UIDevice.currentDevice.batteryLevel;
-        if (lv >= 0 && lv <= 0.2f) return HTPNColor(gS[S_BATLOW]);
-        if (lv >= 0 && lv <= 0.5f) return HTPNColor(gS[S_BATMID]);
-        return HTPNColor(gS[S_BATHIGH]);
-    }
+    if (gS[S_BATAUTO]) return HTPNLevelColor();
     return HTPNColor(gS[S_BATTERY]);
 }
 
@@ -1173,7 +1176,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
         l.text = textInside ? @"\u26A1" : [NSString stringWithFormat:@"%@%d%%", charging ? @"\u26A1" : @"", (int)lroundf(lv * 100)];
         [l sizeToFit];
         ls = l.bounds.size;
-        l.textColor = autoColor ? c : HTPNPaint(S_BATTERY, ls);
+        l.textColor = gS[S_PCTAUTO] ? HTPNLevelColor() : HTPNColor(gS[S_PCTCOLOR]);   // chu % co mau rieng
         l.frame = CGRectMake(right - ls.width + HTPNOffXK(scr, OFF_PCT), midY - ls.height / 2 + HTPNOffK(scr, OFF_PCT), ls.width, ls.height);
         right -= ls.width + 3;
         used += ls.width + 3;
