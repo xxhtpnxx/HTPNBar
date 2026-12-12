@@ -180,7 +180,7 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 - (NSArray *)specifiers {
     if (!_specifiers) {
         NSString *pl = [self.specifier propertyForKey:@"plist"];
-        _specifiers = pl ? [self loadSpecifiersFromPlistName:pl target:self] : @[];
+        _specifiers = pl ? [self loadSpecifiersFromPlistName:pl target:self] : [NSMutableArray array];
     }
     return _specifiers;
 }
