@@ -1,0 +1,9 @@
+Package: com.htpn.htpnbar
+Name: HTPNBar
+Version: 1.1.0
+Architecture: iphoneos-arm64
+Description: Thanh trang thai: thu, ngay duong/am, dung luong, toc do mang, so lan sac, nhiet do, do chai pin. Tuy chinh mau, bo goc, mau song/5G, kieu pin.
+Maintainer: HTPN
+Author: HTPN
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)

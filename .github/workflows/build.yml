@@ -1,0 +1,25 @@
+name: Build .deb
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Cài Theos
+        uses: Randomblock1/theos-action@v1
+
+      - name: Build rootless .deb
+        run: make package FINALPACKAGE=1
+
+      - name: Tải file .deb lên
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTPNBar-deb
+          path: packages/*.deb

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>HTPNBar</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Chung</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Bật HTPNBar</string>
+			<key>key</key><string>enabled</string>
+			<key>default</key><true/>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Hiện thứ trước giờ</string>
+			<key>key</key><string>weekday</string>
+			<key>default</key><true/>
+		</dict>
+
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Bộ màu có sẵn</string>
+			<key>footerText</key><string>Chạm một bộ để áp dụng cho tất cả ô, sóng, 5G và pin. Sau đó vẫn chỉnh lại từng màu được.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Giống ảnh mẫu (xanh – đỏ)</string>
+			<key>action</key><string>applyTheme:</string>
+			<key>theme</key><string>sample</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Pastel</string>
+			<key>action</key><string>applyTheme:</string>
+			<key>theme</key><string>pastel</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Đen trắng</string>
+			<key>action</key><string>applyTheme:</string>
+			<key>theme</key><string>mono</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Neon</string>
+			<key>action</key><string>applyTheme:</string>
+			<key>theme</key><string>neon</string>
+		</dict>
+
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Màu nền từng ô</string>
+			<key>footerText</key><string>Bảng chọn màu có sẵn lưới màu, dải phổ và thanh RGB. Màu đã dùng được lưu lại để chọn nhanh.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Ô 1 · Ngày dương</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>pill0</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Ô 2 · Ngày âm</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>pill1</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Ô 3 · Dung lượng / tốc độ</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>pill2</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Ô 4 · Số lần sạc</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>pill3</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Ô 5 · Nhiệt độ pin</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>pill4</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Ô 6 · Độ chai pin</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>pill5</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Màu chữ trong ô</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>textColor</string>
+		</dict>
+
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Độ bo góc ô</string>
+			<key>footerText</key><string>0 là vuông, 7 là bo tròn hẳn hai đầu.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSliderCell</string>
+			<key>key</key><string>radius</string>
+			<key>default</key><integer>4</integer>
+			<key>min</key><integer>0</integer>
+			<key>max</key><integer>7</integer>
+			<key>showValue</key><true/>
+			<key>isSegmented</key><true/>
+			<key>segmentCount</key><integer>7</integer>
+		</dict>
+
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Sóng, 5G và pin</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Màu cột sóng và Wi‑Fi</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>signalColor</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Màu chữ 5G / LTE</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>netColor</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Màu pin</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>batteryColor</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSegmentCell</string>
+			<key>key</key><string>batteryMode</string>
+			<key>default</key><integer>0</integer>
+			<key>validValues</key><array><integer>0</integer><integer>1</integer></array>
+			<key>validTitles</key><array><string>Chỉ %</string><string>Icon có %</string></array>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Đổi màu pin theo mức</string>
+			<key>key</key><string>batteryAuto</string>
+			<key>default</key><false/>
+		</dict>
+
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Tốc độ mạng</string>
+			<key>footerText</key><string>Chỉ cập nhật khi màn hình sáng và mạng có thay đổi.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSegmentCell</string>
+			<key>key</key><string>speedPos</string>
+			<key>default</key><integer>1</integer>
+			<key>validValues</key><array><integer>0</integer><integer>1</integer><integer>2</integer></array>
+			<key>validTitles</key><array><string>Tắt</string><string>Trên giờ</string><string>Thay ô 3</string></array>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSegmentCell</string>
+			<key>key</key><string>speedFmt</string>
+			<key>default</key><integer>0</integer>
+			<key>validValues</key><array><integer>0</integer><integer>1</integer></array>
+			<key>validTitles</key><array><string>Tổng</string><string>↓ và ↑</string></array>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Màu chữ tốc độ (trên giờ)</string>
+			<key>action</key><string>pickColor:</string>
+			<key>colorKey</key><string>speedColor</string>
+		</dict>
+
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>footerText</key><string>Đa số thay đổi áp dụng ngay. Khi tắt tweak hoặc đổi kiểu pin, respring để màu gốc của iOS trở lại hoàn toàn.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Khôi phục mặc định</string>
+			<key>action</key><string>resetAll</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>Respring</string>
+			<key>action</key><string>respring</string>
+		</dict>
+	</array>
+</dict>
+</plist>

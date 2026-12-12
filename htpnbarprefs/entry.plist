@@ -1,0 +1,9 @@
+{
+	entry = {
+		bundle = HTPNBarPrefs;
+		cell = PSLinkCell;
+		detail = HTPNRootListController;
+		isController = 1;
+		label = HTPNBar;
+	};
+}
