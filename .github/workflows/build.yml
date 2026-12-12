@@ -32,7 +32,6 @@ jobs:
         run: |
           DEB=$(ls packages/*.deb | head -1)
           VER=$(grep '^Version:' control | cut -d' ' -f2)
-          cp "$DEB" HTPNBar.deb
           cp "$DEB" "HTPNBar_${VER}.deb"
           echo "VER=$VER" >> "$GITHUB_ENV"
 
@@ -42,7 +41,5 @@ jobs:
           tag_name: v${{ env.VER }}-b${{ github.run_number }}
           name: HTPNBar ${{ env.VER }} (bản build ${{ github.run_number }})
           body: "Tải thẳng file .deb bên dưới, mở bằng Filza hoặc Sileo để cài."
-          files: |
-            HTPNBar.deb
-            HTPNBar_${{ env.VER }}.deb
+          files: HTPNBar_${{ env.VER }}.deb
           make_latest: true
