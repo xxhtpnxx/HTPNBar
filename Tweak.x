@@ -1099,17 +1099,12 @@ static UILabel *HTPNUpdateLockTime(UIView *sb, int scr) {
     l.transform = CGAffineTransformIdentity;
     [l sizeToFit];
     CGSize sz = l.bounds.size;
-    CGPoint c;
-    if (tv) {
-        CGRect r = HTPNRawRect(tv, sb);
-        c = CGPointMake(CGRectGetMidX(r), CGRectGetMidY(r));
-    } else {
-        // Chua co view gio: dat giua khoang trong phia tren hang o ben trai
-        UIView *left = objc_getAssociatedObject(sb, &kLeftKey);
-        CGFloat bottom = left ? CGRectGetMinY(left.frame) : sb.bounds.size.height - 16;
-        c = CGPointMake(left ? CGRectGetMidX(left.frame) : 60, bottom / 2 + 4);
-    }
-    l.frame = CGRectMake(c.x - sz.width / 2, c.y - sz.height / 2, sz.width, sz.height);
+    // Dat ngay tren hang o ben trai nhu man hinh chinh (khong bam dong ho goc da bi iOS an, vi no o qua cao)
+    UIView *left = objc_getAssociatedObject(sb, &kLeftKey);
+    CGFloat rowTop = (left && !left.hidden) ? CGRectGetMinY(left.frame) : sb.bounds.size.height - 16;
+    CGFloat cx = (left && !left.hidden) ? CGRectGetMidX(left.frame) : 60;
+    if (tv) cx = CGRectGetMidX(HTPNRawRect(tv, sb));
+    l.frame = CGRectMake(cx - sz.width / 2, rowTop - sz.height - 1, sz.width, sz.height);
     return l;
 }
 
