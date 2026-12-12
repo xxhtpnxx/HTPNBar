@@ -178,6 +178,30 @@
 			<key>showValue</key>
 			<true/>
 		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chỉnh chiều rộng và chiều cao riêng cho mỗi ô.</string>
+			<key>label</key>
+			<string>Từng ô</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>detail</key>
+			<string>HTPNSubController</string>
+			<key>isController</key>
+			<true/>
+			<key>label</key>
+			<string>Kích thước từng ô</string>
+			<key>plist</key>
+			<string>PillSizes</string>
+			<key>sf</key>
+			<string>rectangle.split.3x1</string>
+			<key>tint</key>
+			<string>#EF9F27</string>
+		</dict>
 	</array>
 	<key>title</key>
 	<string>Kích thước &amp; bo viền</string>

@@ -504,14 +504,22 @@ static UIColor *HTPNBatteryColor(void) {
     CGFloat pad = HTPNClamp(gS[S_PADX], 0, 12);
     CGFloat gap = HTPNClamp(gS[S_GAP], 0, 10);
     CGFloat bw = HTPNClamp(gS[S_BORDERW], 0, 3);
-    CGFloat radius = MIN(h / 2, (CGFloat)gS[S_RADIUS]);
     UIFont *font = HTPNFont(gS[S_PILLFONT], fs, gS[S_PILLWEIGHT]);
     CGColorRef border = HTPNColor(gS[S_BORDERC]).CGColor;
     int base = self.rightSide ? S_PILL3 : S_PILL0;
     int scr = HTPNScreenOf(self.superview);
+    // Chieu cao hang = o cao nhat; o thap hon canh giua theo chieu doc
+    CGFloat rowH = h;
+    for (NSUInteger i = 0; i < self.pills.count; i++) {
+        uint64_t ch = gS[S_PILLH0 + (self.rightSide ? 3 : 0) + i];
+        if (ch > 0) rowH = MAX(rowH, MIN(30, (CGFloat)ch));
+    }
     CGFloat x = 0;
     for (NSUInteger i = 0; i < self.pills.count; i++) {
         HTPNPill *p = self.pills[i];
+        int idx = (self.rightSide ? 3 : 0) + (int)i;
+        uint64_t cw = gS[S_PILLW0 + idx], ch = gS[S_PILLH0 + idx];
+        CGFloat ph = ch > 0 ? MAX(6, MIN(30, (CGFloat)ch)) : h;
         UILabel *l = p.label;
         l.text = texts[i];
         l.font = font;
@@ -522,21 +530,23 @@ static UIColor *HTPNBatteryColor(void) {
         } else {
             HTPNApplyGradLayer((CAGradientLayer *)p.layer, base + (int)i);
         }
-        p.layer.cornerRadius = radius;
+        p.layer.cornerRadius = MIN(ph / 2, (CGFloat)gS[S_RADIUS]);
         p.layer.borderWidth = bw;
         p.layer.borderColor = border;
-        CGFloat w = ceil([texts[i] sizeWithAttributes:@{NSFontAttributeName: font}].width) + pad * 2;
+        CGFloat w = cw > 0 ? MIN(120, (CGFloat)cw) : ceil([texts[i] sizeWithAttributes:@{NSFontAttributeName: font}].width) + pad * 2;
+        l.adjustsFontSizeToFitWidth = YES;
+        l.minimumScaleFactor = 0.5;
         int kind = OFF_PILL0 + (self.rightSide ? 3 : 0) + (int)i;
-        p.frame = CGRectMake(x + HTPNOffXK(scr, kind), HTPNOffK(scr, kind), w, h);
+        p.frame = CGRectMake(x + HTPNOffXK(scr, kind), (rowH - ph) / 2 + HTPNOffK(scr, kind), w, ph);
         l.frame = p.bounds;
         if (speedCell) l.textColor = HTPNPaint(S_SPDCOLOR, l.bounds.size);
         else if (!self.rightSide && i == 2) l.textColor = HTPNColor(gS[S_STORAGETEXT]);
         else l.textColor = HTPNPaint(S_TEXT, l.bounds.size);
         x += w + gap;
     }
-    self.pillHeight = h;
+    self.pillHeight = rowH;
     CGRect f = self.frame;
-    f.size = CGSizeMake(MAX(0, x - gap), h);
+    f.size = CGSizeMake(MAX(0, x - gap), rowH);
     self.frame = f;
     [self place];
 }
