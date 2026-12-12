@@ -230,16 +230,6 @@
 			<key>cell</key>
 			<string>PSButtonCell</string>
 			<key>colorKey</key>
-			<string>speedPill</string>
-			<key>label</key>
-			<string>Nền ô 3 khi hiện tốc độ mạng</string>
-		</dict>
-		<dict>
-			<key>action</key>
-			<string>pickColor:</string>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>colorKey</key>
 			<string>borderColor</string>
 			<key>label</key>
 			<string>Màu viền ô</string>
@@ -248,7 +238,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Màu chữ tốc độ mạng chỉnh ở mục Tốc độ mạng (dùng cho cả chữ trên giờ và trong ô 3).</string>
+			<string>Cỡ dấu | để 0 thì bằng cỡ chữ giờ. Màu tốc độ mạng chỉnh ở mục Tốc độ mạng.</string>
 			<key>label</key>
 			<string>Ngày giờ</string>
 		</dict>
@@ -301,6 +291,28 @@
 			<string>sepColor</string>
 			<key>label</key>
 			<string>Màu dấu |</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>sepSize</string>
+			<key>label</key>
+			<string>Cỡ dấu |</string>
+			<key>max</key>
+			<integer>30</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
 		</dict>
 	</array>
 	<key>title</key>

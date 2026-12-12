@@ -208,6 +208,60 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
+			<string>Áp dụng cho cả cột sóng và Wi‑Fi.</string>
+			<key>label</key>
+			<string>Vạch chưa có sóng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>offBarMode</string>
+			<key>label</key>
+			<string>Kiểu</string>
+			<key>validTitles</key>
+			<array>
+				<string>Trắng mờ (như iOS)</string>
+				<string>Mờ theo màu vạch</string>
+				<string>Ẩn hẳn</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>30</integer>
+			<key>jump</key>
+			<integer>10</integer>
+			<key>key</key>
+			<string>offBarAlpha</string>
+			<key>label</key>
+			<string>Độ mờ</string>
+			<key>max</key>
+			<integer>60</integer>
+			<key>min</key>
+			<integer>10</integer>
+			<key>step</key>
+			<integer>5</integer>
+			<key>suffix</key>
+			<string>%</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
 			<string>Kiểu có "% trong" hiện số ngay trong icon. Các kiểu khác hiện % bên cạnh. Khi đang sạc có thêm ⚡.</string>
 			<key>label</key>
 			<string>Kiểu pin</string>

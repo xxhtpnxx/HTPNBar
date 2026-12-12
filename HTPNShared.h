@@ -38,6 +38,9 @@ enum {
     S_STORAGETEXT, S_SPEEDPILL,                                    // chu dung luong, nen o 3 khi hien toc do
     S_PILLW0, S_PILLW1, S_PILLW2, S_PILLW3, S_PILLW4, S_PILLW5,    // rong tung o (0 = tu dong)
     S_PILLH0, S_PILLH1, S_PILLH2, S_PILLH3, S_PILLH4, S_PILLH5,    // cao tung o (0 = theo chieu cao chung)
+    S_OFFMODE, S_OFFALPHA,                       // vach chua co song: 0 trang mo, 1 mo theo mau, 2 an; do mo %
+    S_SEPSIZE,                                   // co dau | (0 = bang co gio)
+    S_SPDPILLTEXT, S_SPDSPLIT, S_SPDDOWN, S_SPDUP, // mau toc do trong o 3; mau rieng xuong / len
     S_OFFX_FIRST, S_OFFX_LAST = S_OFFX_FIRST + 3 * OFF_COUNT - 1,  // trai/phai, cung thu tu nhu len/xuong
     S_PREF_COUNT,
     S_INFO = S_PREF_COUNT,   // dung luong | so lan sac | nhiet do | % pin chai
@@ -71,6 +74,8 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"storageText", @"speedPill",
     @"pill1W", @"pill2W", @"pill3W", @"pill4W", @"pill5W", @"pill6W",
     @"pill1H", @"pill2H", @"pill3H", @"pill4H", @"pill5H", @"pill6H",
+    @"offBarMode", @"offBarAlpha", @"sepSize",
+    @"speedPillText", @"speedSplit", @"speedDown", @"speedUp",
     @"homeWeekdayX", @"homeTimeX", @"homeSepX", @"homeSpeedX", @"homeSignalX", @"homeWifiX", @"homeNetX", @"homeBatteryX", @"homePctX", @"homeIconsX", @"homePill1X", @"homePill2X", @"homePill3X", @"homePill4X", @"homePill5X", @"homePill6X",
     @"lockWeekdayX", @"lockTimeX", @"lockSepX", @"lockSpeedX", @"lockSignalX", @"lockWifiX", @"lockNetX", @"lockBatteryX", @"lockPctX", @"lockIconsX", @"lockPill1X", @"lockPill2X", @"lockPill3X", @"lockPill4X", @"lockPill5X", @"lockPill6X",
     @"appWeekdayX", @"appTimeX", @"appSepX", @"appSpeedX", @"appSignalX", @"appWifiX", @"appNetX", @"appBatteryX", @"appPctX", @"appIconsX", @"appPill1X", @"appPill2X", @"appPill3X", @"appPill4X", @"appPill5X", @"appPill6X"
@@ -101,6 +106,8 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0xFFFFFF, 0x378ADD,
     0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0,
+    0, 30, 0,
+    0xFFFFFF, 0, 0x5DCAA5, 0xF09595,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias

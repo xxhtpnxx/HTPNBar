@@ -33,6 +33,10 @@
 			<string>appWeekdayX</string>
 			<key>label</key>
 			<string>3.1  Thứ  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -57,6 +61,10 @@
 			<string>appSepX</string>
 			<key>label</key>
 			<string>3.2  Dấu |  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -81,6 +89,10 @@
 			<string>appTimeX</string>
 			<key>label</key>
 			<string>3.3  Giờ  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -105,6 +117,10 @@
 			<string>appSpeedX</string>
 			<key>label</key>
 			<string>3.4  Tốc độ mạng  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -135,6 +151,10 @@
 			<string>appSignalX</string>
 			<key>label</key>
 			<string>3.5  Cột sóng  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -159,6 +179,10 @@
 			<string>appWifiX</string>
 			<key>label</key>
 			<string>3.6  Wi‑Fi  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -183,6 +207,10 @@
 			<string>appNetX</string>
 			<key>label</key>
 			<string>3.7  5G / LTE  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -207,6 +235,10 @@
 			<string>appBatteryX</string>
 			<key>label</key>
 			<string>3.8  Icon pin  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -231,6 +263,10 @@
 			<string>appPctX</string>
 			<key>label</key>
 			<string>3.9  Chữ % pin  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -255,6 +291,10 @@
 			<string>appIconsX</string>
 			<key>label</key>
 			<string>3.10  Hàng biểu tượng  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -287,6 +327,10 @@
 			<string>appPill1X</string>
 			<key>label</key>
 			<string>3.11  Ô 1 · Ngày dương  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -311,6 +355,10 @@
 			<string>appPill2X</string>
 			<key>label</key>
 			<string>3.12  Ô 2 · Ngày âm  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -335,6 +383,10 @@
 			<string>appPill3X</string>
 			<key>label</key>
 			<string>3.13  Ô 3 · Dung lượng  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -359,6 +411,10 @@
 			<string>appPill4X</string>
 			<key>label</key>
 			<string>3.14  Ô 4 · Số lần sạc  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -383,6 +439,10 @@
 			<string>appPill5X</string>
 			<key>label</key>
 			<string>3.15  Ô 5 · Nhiệt độ  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -407,6 +467,10 @@
 			<string>appPill6X</string>
 			<key>label</key>
 			<string>3.16  Ô 6 · Độ chai pin  ↔</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
 		</dict>
 	</array>
 	<key>title</key>

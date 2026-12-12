@@ -420,6 +420,31 @@ static NSString *HTPNSpeedText(void) {
     return HTPNFmtKB(down + up);
 }
 
+// Mau vach chua co song theo cai dat: trang mo / mo theo mau / an
+static UIColor *HTPNOffBar(UIColor *own) {
+    CGFloat a = MAX(0.1, MIN(0.6, gS[S_OFFALPHA] / 100.0));
+    switch (gS[S_OFFMODE]) {
+        case 1: return [own colorWithAlphaComponent:a];
+        case 2: return UIColor.clearColor;
+        default: return [UIColor colorWithWhite:1 alpha:a];
+    }
+}
+
+// Chu toc do co mau rieng cho xuong / len (chi khi kieu "xuong va len")
+static NSAttributedString *HTPNSpeedAttr(UIFont *font, UIColor *base) {
+    NSString *t = HTPNSpeedText();
+    NSMutableAttributedString *a = [[NSMutableAttributedString alloc] initWithString:t
+        attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: base}];
+    if (gS[S_SPDSPLIT] && gS[S_SPDFMT] == 1) {
+        NSRange up = [t rangeOfString:@"\u2191"];
+        if (up.location != NSNotFound) {
+            [a addAttribute:NSForegroundColorAttributeName value:HTPNColor(gS[S_SPDDOWN]) range:NSMakeRange(0, up.location)];
+            [a addAttribute:NSForegroundColorAttributeName value:HTPNColor(gS[S_SPDUP]) range:NSMakeRange(up.location, t.length - up.location)];
+        }
+    }
+    return a;
+}
+
 static UIColor *HTPNBatteryColor(void) {
     if (gS[S_BATAUTO]) {
         float lv = UIDevice.currentDevice.batteryLevel;
@@ -539,7 +564,7 @@ static UIColor *HTPNBatteryColor(void) {
         int kind = OFF_PILL0 + (self.rightSide ? 3 : 0) + (int)i;
         p.frame = CGRectMake(x + HTPNOffXK(scr, kind), (rowH - ph) / 2 + HTPNOffK(scr, kind), w, ph);
         l.frame = p.bounds;
-        if (speedCell) l.textColor = HTPNPaint(S_SPDCOLOR, l.bounds.size);
+        if (speedCell) l.attributedText = HTPNSpeedAttr(font, HTPNColor(gS[S_SPDPILLTEXT]));
         else if (!self.rightSide && i == 2) l.textColor = HTPNColor(gS[S_STORAGETEXT]);
         else l.textColor = HTPNPaint(S_TEXT, l.bounds.size);
         x += w + gap;
@@ -813,7 +838,7 @@ static UIColor *HTPNBatteryColor(void) {
 
 - (UIColor *)colorAt:(NSInteger)i on:(BOOL)on {
     UIColor *c = i < (NSInteger)self.colors.count ? self.colors[i] : UIColor.whiteColor;
-    return on ? c : [c colorWithAlphaComponent:0.25];
+    return on ? c : HTPNOffBar(c);
 }
 
 - (void)drawRect:(CGRect)rect {
@@ -1036,7 +1061,7 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
             HTPNStyleBattery(v);
         } else if (sigCls && [v isKindOfClass:sigCls]) {
             HTPNSetColorProp(v, @"activeColor", HTPNPaint(S_SIGNAL, v.bounds.size));
-            HTPNSetColorProp(v, @"inactiveColor", [HTPNColor(gS[S_SIGNAL]) colorWithAlphaComponent:0.3]);
+            HTPNSetColorProp(v, @"inactiveColor", HTPNOffBar(HTPNColor(gS[S_SIGNAL])));
             BOOL wifi = HTPNIsWifiView(v);
             int k = wifi ? OFF_WIFI : OFF_SIGNAL;
             HTPNShift(v, -dx + HTPNOffXK(scr, k), HTPNOffK(scr, k));
@@ -1091,7 +1116,7 @@ static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
     [l sizeToFit];
     CGSize s = l.bounds.size, ss = CGSizeZero;
     if (showSep) {
-        sep.font = t.font;
+        sep.font = gS[S_SEPSIZE] > 0 ? [t.font fontWithSize:MIN(30, (CGFloat)gS[S_SEPSIZE])] : t.font;
         sep.textColor = HTPNColor(gS[S_SEPCOLOR]);
         sep.text = @"|";
         [sep sizeToFit];
@@ -1117,7 +1142,8 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
     l.text = HTPNSpeedText();
     [l sizeToFit];
     CGSize s = l.bounds.size;
-    l.textColor = HTPNPaint(S_SPDCOLOR, s);
+    if (gS[S_SPDSPLIT] && gS[S_SPDFMT] == 1) l.attributedText = HTPNSpeedAttr(l.font, HTPNColor(gS[S_SPDCOLOR]));
+    else l.textColor = HTPNPaint(S_SPDCOLOR, s);
     // Dat chinh giua phia tren gio de khong bi goc man hinh cat
     UIView *tv = HTPNFindTime(sb);
     CGFloat cx = 60, top = 14;
@@ -1292,7 +1318,7 @@ static void HTPNRefreshSpeed(void) {
     %orig(c);
 }
 - (void)setInactiveColor:(UIColor *)c {
-    if (ON) c = [HTPNColor(gS[S_SIGNAL]) colorWithAlphaComponent:0.3];
+    if (ON) c = HTPNOffBar(HTPNColor(gS[S_SIGNAL]));
     %orig(c);
 }
 %end
