@@ -511,6 +511,9 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
         _valueLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 50, 32)];
         _valueLabel.adjustsFontSizeToFitWidth = YES;
         _valueLabel.minimumScaleFactor = 0.6;
+        // Cham vao so de go thang gia tri
+        _valueLabel.userInteractionEnabled = YES;
+        [_valueLabel addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(typeValue)]];
         _valueLabel.font = [UIFont monospacedDigitSystemFontOfSize:17 weight:UIFontWeightSemibold];
         _valueLabel.textAlignment = NSTextAlignmentCenter;
 
@@ -529,6 +532,30 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
         self.accessoryView = box;
     }
     return self;
+}
+
+- (void)typeValue {
+    UIViewController *vc = [self.specifier.target isKindOfClass:UIViewController.class] ? self.specifier.target : nil;
+    if (!vc) return;
+    double lo = self.stepper.minimumValue, hi = self.stepper.maximumValue;
+    BOOL whole = self.stepper.stepValue >= 1;
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:self.textLabel.text
+        message:[NSString stringWithFormat:@"Nhập số từ %g đến %g", lo, hi] preferredStyle:UIAlertControllerStyleAlert];
+    [a addTextFieldWithConfigurationHandler:^(UITextField *tf) {
+        tf.keyboardType = UIKeyboardTypeNumbersAndPunctuation;
+        tf.text = whole ? [NSString stringWithFormat:@"%.0f", [self rounded]] : [NSString stringWithFormat:@"%.1f", [self rounded]];
+        tf.clearButtonMode = UITextFieldViewModeAlways;
+    }];
+    __weak typeof(self) ws = self;
+    [a addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Xong" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        NSString *t = [[a.textFields.firstObject.text stringByReplacingOccurrencesOfString:@"," withString:@"."]
+                       stringByReplacingOccurrencesOfString:@"\u2212" withString:@"-"];
+        if (t.length == 0) return;
+        ws.stepper.value = MAX(lo, MIN(hi, t.doubleValue));
+        [ws changed];
+    }]];
+    [vc presentViewController:a animated:YES completion:nil];
 }
 
 - (void)refreshCellContentsWithSpecifier:(PSSpecifier *)spec {
