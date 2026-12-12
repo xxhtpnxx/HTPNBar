@@ -20,7 +20,43 @@
 			<key>key</key>
 			<string>appWeekday</string>
 			<key>label</key>
-			<string>3.1  Thứ</string>
+			<string>3.1  Thứ  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appWeekdayX</string>
+			<key>label</key>
+			<string>3.1  Thứ  ↔</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appSep</string>
+			<key>label</key>
+			<string>3.2  Dấu |  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appSepX</string>
+			<key>label</key>
+			<string>3.2  Dấu |  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -32,7 +68,19 @@
 			<key>key</key>
 			<string>appTime</string>
 			<key>label</key>
-			<string>3.2  Giờ</string>
+			<string>3.3  Giờ  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appTimeX</string>
+			<key>label</key>
+			<string>3.3  Giờ  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -44,7 +92,19 @@
 			<key>key</key>
 			<string>appSpeed</string>
 			<key>label</key>
-			<string>3.3  Tốc độ mạng</string>
+			<string>3.4  Tốc độ mạng  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appSpeedX</string>
+			<key>label</key>
+			<string>3.4  Tốc độ mạng  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -62,7 +122,19 @@
 			<key>key</key>
 			<string>appSignal</string>
 			<key>label</key>
-			<string>3.4  Cột sóng</string>
+			<string>3.5  Cột sóng  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appSignalX</string>
+			<key>label</key>
+			<string>3.5  Cột sóng  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -74,7 +146,19 @@
 			<key>key</key>
 			<string>appWifi</string>
 			<key>label</key>
-			<string>3.5  Wi‑Fi</string>
+			<string>3.6  Wi‑Fi  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appWifiX</string>
+			<key>label</key>
+			<string>3.6  Wi‑Fi  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -86,7 +170,19 @@
 			<key>key</key>
 			<string>appNet</string>
 			<key>label</key>
-			<string>3.6  5G / LTE</string>
+			<string>3.7  5G / LTE  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appNetX</string>
+			<key>label</key>
+			<string>3.7  5G / LTE  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -98,7 +194,19 @@
 			<key>key</key>
 			<string>appBattery</string>
 			<key>label</key>
-			<string>3.7  Icon pin</string>
+			<string>3.8  Icon pin  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appBatteryX</string>
+			<key>label</key>
+			<string>3.8  Icon pin  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -110,7 +218,19 @@
 			<key>key</key>
 			<string>appPct</string>
 			<key>label</key>
-			<string>3.8  Chữ % pin</string>
+			<string>3.9  Chữ % pin  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appPctX</string>
+			<key>label</key>
+			<string>3.9  Chữ % pin  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -122,13 +242,25 @@
 			<key>key</key>
 			<string>appIcons</string>
 			<key>label</key>
-			<string>3.9  Hàng biểu tượng</string>
+			<string>3.10  Hàng biểu tượng  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appIconsX</string>
+			<key>label</key>
+			<string>3.10  Hàng biểu tượng  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Số âm là kéo lên, số dương là kéo xuống. Nút − / + đổi 0,1 điểm mỗi lần (ví dụ −1.1, −1.2), giữ nút để chạy nhanh. Nút −1 / +1 nhảy 1 điểm.</string>
+			<string>↕ lên / xuống: số âm là kéo lên, số dương là kéo xuống. ↔ trái / phải: số âm sang trái, số dương sang phải. Nút − / + đổi 0,1 điểm mỗi lần (ví dụ −1.1, −1.2), giữ nút để chạy nhanh. Nút −1 / +1 nhảy 1 điểm.</string>
 			<key>label</key>
 			<string>Ô thông tin</string>
 		</dict>
@@ -142,7 +274,19 @@
 			<key>key</key>
 			<string>appPill1</string>
 			<key>label</key>
-			<string>3.10  Ô 1 · Ngày dương</string>
+			<string>3.11  Ô 1 · Ngày dương  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appPill1X</string>
+			<key>label</key>
+			<string>3.11  Ô 1 · Ngày dương  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -154,7 +298,19 @@
 			<key>key</key>
 			<string>appPill2</string>
 			<key>label</key>
-			<string>3.11  Ô 2 · Ngày âm</string>
+			<string>3.12  Ô 2 · Ngày âm  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appPill2X</string>
+			<key>label</key>
+			<string>3.12  Ô 2 · Ngày âm  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -166,7 +322,19 @@
 			<key>key</key>
 			<string>appPill3</string>
 			<key>label</key>
-			<string>3.12  Ô 3 · Dung lượng</string>
+			<string>3.13  Ô 3 · Dung lượng  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appPill3X</string>
+			<key>label</key>
+			<string>3.13  Ô 3 · Dung lượng  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -178,7 +346,19 @@
 			<key>key</key>
 			<string>appPill4</string>
 			<key>label</key>
-			<string>3.13  Ô 4 · Số lần sạc</string>
+			<string>3.14  Ô 4 · Số lần sạc  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appPill4X</string>
+			<key>label</key>
+			<string>3.14  Ô 4 · Số lần sạc  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -190,7 +370,19 @@
 			<key>key</key>
 			<string>appPill5</string>
 			<key>label</key>
-			<string>3.14  Ô 5 · Nhiệt độ</string>
+			<string>3.15  Ô 5 · Nhiệt độ  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appPill5X</string>
+			<key>label</key>
+			<string>3.15  Ô 5 · Nhiệt độ  ↔</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -202,7 +394,19 @@
 			<key>key</key>
 			<string>appPill6</string>
 			<key>label</key>
-			<string>3.15  Ô 6 · Độ chai pin</string>
+			<string>3.16  Ô 6 · Độ chai pin  ↕</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>appPill6X</string>
+			<key>label</key>
+			<string>3.16  Ô 6 · Độ chai pin  ↔</string>
 		</dict>
 	</array>
 	<key>title</key>

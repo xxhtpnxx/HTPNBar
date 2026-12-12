@@ -40,7 +40,25 @@
 			<key>colorKey</key>
 			<string>batteryColor</string>
 			<key>label</key>
-			<string>Pin</string>
+			<string>Pin (ruột pin và chữ %)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Khi bật đổi màu theo mức, ruột pin và chữ % lấy 3 màu dưới đây thay cho màu Pin.</string>
+			<key>label</key>
+			<string>Viên pin</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>batBorder</string>
+			<key>label</key>
+			<string>Viền pin</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -50,7 +68,37 @@
 			<key>key</key>
 			<string>batteryAuto</string>
 			<key>label</key>
-			<string>Đổi màu pin theo mức (xanh – vàng – đỏ)</string>
+			<string>Ruột pin đổi màu theo mức pin</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>batHigh</string>
+			<key>label</key>
+			<string>Mức cao (trên 50%)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>batMid</string>
+			<key>label</key>
+			<string>Mức vừa (21 – 50%)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>batLow</string>
+			<key>label</key>
+			<string>Mức thấp (20% trở xuống)</string>
 		</dict>
 		<dict>
 			<key>cell</key>

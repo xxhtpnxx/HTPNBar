@@ -28,7 +28,7 @@ static uint64_t gS[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
-static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey;
+static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey;
 
 #define ON (gS[S_ENABLED] != 0)
 #define INFO          gS[S_INFO]
@@ -52,6 +52,10 @@ static int HTPNScreenOf(UIView *v) {
 // Do lech len/xuong (buoc 0.1 diem) cua mot phan tren mot man hinh
 static CGFloat HTPNOffK(int screen, int kind) {
     return (CGFloat)((long long)gS[S_OFF_FIRST + screen * OFF_COUNT + kind] - kHTPNBias) / 10.0;
+}
+// Do lech trai/phai (buoc 0.1 diem)
+static CGFloat HTPNOffXK(int screen, int kind) {
+    return (CGFloat)((long long)gS[S_OFFX_FIRST + screen * OFF_COUNT + kind] - kHTPNBias) / 10.0;
 }
 static CGFloat HTPNClamp(uint64_t v, CGFloat lo, CGFloat hi) { return MAX(lo, MIN(hi, (CGFloat)v)); }
 
@@ -419,9 +423,9 @@ static NSString *HTPNSpeedText(void) {
 static UIColor *HTPNBatteryColor(void) {
     if (gS[S_BATAUTO]) {
         float lv = UIDevice.currentDevice.batteryLevel;
-        if (lv >= 0 && lv <= 0.2f) return HTPNColor(0xE24B4A);
-        if (lv >= 0 && lv <= 0.5f) return HTPNColor(0xEF9F27);
-        return HTPNColor(0x5DCAA5);
+        if (lv >= 0 && lv <= 0.2f) return HTPNColor(gS[S_BATLOW]);
+        if (lv >= 0 && lv <= 0.5f) return HTPNColor(gS[S_BATMID]);
+        return HTPNColor(gS[S_BATHIGH]);
     }
     return HTPNColor(gS[S_BATTERY]);
 }
@@ -511,14 +515,23 @@ static UIColor *HTPNBatteryColor(void) {
         UILabel *l = p.label;
         l.text = texts[i];
         l.font = font;
-        HTPNApplyGradLayer((CAGradientLayer *)p.layer, base + (int)i);
+        BOOL speedCell = !self.rightSide && i == 2 && gS[S_SPDPOS] == 2;
+        if (speedCell) {
+            CAGradientLayer *gl = (CAGradientLayer *)p.layer;
+            gl.colors = @[(id)HTPNColor(gS[S_SPEEDPILL]).CGColor, (id)HTPNColor(gS[S_SPEEDPILL]).CGColor];
+        } else {
+            HTPNApplyGradLayer((CAGradientLayer *)p.layer, base + (int)i);
+        }
         p.layer.cornerRadius = radius;
         p.layer.borderWidth = bw;
         p.layer.borderColor = border;
         CGFloat w = ceil([texts[i] sizeWithAttributes:@{NSFontAttributeName: font}].width) + pad * 2;
-        p.frame = CGRectMake(x, HTPNOffK(scr, OFF_PILL0 + (self.rightSide ? 3 : 0) + (int)i), w, h);
+        int kind = OFF_PILL0 + (self.rightSide ? 3 : 0) + (int)i;
+        p.frame = CGRectMake(x + HTPNOffXK(scr, kind), HTPNOffK(scr, kind), w, h);
         l.frame = p.bounds;
-        l.textColor = HTPNPaint(S_TEXT, l.bounds.size);
+        if (speedCell) l.textColor = HTPNPaint(S_SPDCOLOR, l.bounds.size);
+        else if (!self.rightSide && i == 2) l.textColor = HTPNColor(gS[S_STORAGETEXT]);
+        else l.textColor = HTPNPaint(S_TEXT, l.bounds.size);
         x += w + gap;
     }
     self.pillHeight = h;
@@ -551,6 +564,7 @@ static UIColor *HTPNBatteryColor(void) {
 @property (nonatomic, assign) NSInteger style;
 @property (nonatomic, assign) CGFloat level;
 @property (nonatomic, strong) UIColor *color;
+@property (nonatomic, strong) UIColor *borderColor;
 @property (nonatomic, strong) NSArray<UIColor *> *gradColors;
 @property (nonatomic, assign) BOOL grad;
 @property (nonatomic, strong) UIColor *textColor;
@@ -621,7 +635,9 @@ static UIColor *HTPNBatteryColor(void) {
     CGContextRestoreGState(ctx);
 }
 
-- (UIColor *)dim { return [(self.color ?: UIColor.whiteColor) colorWithAlphaComponent:0.35]; }
+// Vien pin (net vien, dau pin) va phan chua day (mo)
+- (UIColor *)edge { return self.borderColor ?: [(self.color ?: UIColor.whiteColor) colorWithAlphaComponent:0.45]; }
+- (UIColor *)dim { return [(self.borderColor ?: self.color ?: UIColor.whiteColor) colorWithAlphaComponent:0.3]; }
 
 // Hinh nen mo + phan day theo muc pin (ngang: trai->phai, doc: duoi->tren)
 - (void)fillShape:(UIBezierPath *)shape level:(CGFloat)lv vertical:(BOOL)vertical {
@@ -669,7 +685,7 @@ static UIColor *HTPNBatteryColor(void) {
 }
 
 - (void)drawRect:(CGRect)rect {
-    UIColor *dim = [self dim];
+    UIColor *dim = [self edge];
     CGFloat lv = MAX(0, MIN(1, self.level));
     CGRect b = self.bounds;
     CGFloat w = b.size.width, h = b.size.height;
@@ -910,7 +926,8 @@ static void HTPNUpdateIcons(UIView *sb) {
     }
     CGSize s = box.bounds.size;
     CGFloat margin = HTPNClamp(gS[S_MARGIN], 0, 60);
-    box.frame = CGRectMake(sb.bounds.size.width - margin - s.width, 2 + HTPNOffK(HTPNScreenOf(sb), OFF_ICONS), s.width, s.height);
+    int iscr = HTPNScreenOf(sb);
+    box.frame = CGRectMake(sb.bounds.size.width - margin - s.width + HTPNOffXK(iscr, OFF_ICONS), 2 + HTPNOffK(iscr, OFF_ICONS), s.width, s.height);
 }
 
 #pragma mark - Ap dung vao status bar
@@ -939,7 +956,8 @@ static void HTPNStyleBattery(UIView *bv) {
     HTPNSetColorProp(bv, @"fillColor", c);
     HTPNSetColorProp(bv, @"bodyColor", [c colorWithAlphaComponent:0.4]);
     HTPNSetColorProp(bv, @"pinColor", [c colorWithAlphaComponent:0.4]);
-    HTPNShift(bv, 0, HTPNOffK(HTPNScreenOf(bv), OFF_BATT));
+    int bscr = HTPNScreenOf(bv);
+    HTPNShift(bv, HTPNOffXK(bscr, OFF_BATT), HTPNOffK(bscr, OFF_BATT));
 }
 
 // dx: so diem day cum song / Wi-Fi / 5G sang trai de nhuong cho pin (khong de pin de len)
@@ -977,8 +995,10 @@ static void HTPNUpdateSignalGlyph(UIView *v) {
         objc_setAssociatedObject(v, &kSigGlyphKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (g.superview != sb) [sb addSubview:g];
+    // Kiem tra an/hien TRUOC khi tu lam mo view goc (alpha cua view = opacity cua layer)
+    BOOL visible = !v.hidden && v.window && v.superview && v.superview.alpha > 0.01;
     if (v.layer.opacity != 0) v.layer.opacity = 0;
-    g.hidden = v.hidden || v.alpha < 0.01 || !v.window;
+    g.hidden = !visible;
     g.wifi = wifi;
     g.bars = HTPNIntProp(v, @"numberOfBars", wifi ? 3 : 4);
     g.active = HTPNIntProp(v, @"numberOfActiveBars", g.bars);
@@ -988,8 +1008,9 @@ static void HTPNUpdateSignalGlyph(UIView *v) {
     CGRect b = v.bounds;
     CGRect r = CGRectMake(v.center.x - b.size.width / 2, v.center.y - b.size.height / 2, b.size.width, b.size.height);
     r = [v.superview convertRect:r toView:sb];
-    r.origin.x -= dx;
-    r.origin.y += HTPNOffK(HTPNScreenOf(sb), wifi ? OFF_WIFI : OFF_SIGNAL);
+    int scr = HTPNScreenOf(sb), k = wifi ? OFF_WIFI : OFF_SIGNAL;
+    r.origin.x += -dx + HTPNOffXK(scr, k);
+    r.origin.y += HTPNOffK(scr, k);
     g.frame = r;
     [g setNeedsDisplay];
 }
@@ -1007,16 +1028,21 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
             HTPNSetColorProp(v, @"activeColor", HTPNPaint(S_SIGNAL, v.bounds.size));
             HTPNSetColorProp(v, @"inactiveColor", [HTPNColor(gS[S_SIGNAL]) colorWithAlphaComponent:0.3]);
             BOOL wifi = HTPNIsWifiView(v);
-            HTPNShift(v, -dx, HTPNOffK(scr, wifi ? OFF_WIFI : OFF_SIGNAL));
+            int k = wifi ? OFF_WIFI : OFF_SIGNAL;
+            HTPNShift(v, -dx + HTPNOffXK(scr, k), HTPNOffK(scr, k));
             HTPNUpdateSignalGlyph(v);
         } else if (strCls && [v isKindOfClass:strCls]) {
             UILabel *l = (UILabel *)v;
             if (HTPNIsNetType(l.text)) {
                 UIColor *c = HTPNPaint(S_NET, l.bounds.size);
                 if (![l.textColor isEqual:c]) l.textColor = c;
-                HTPNShift(v, -dx, HTPNOffK(scr, OFF_NET));
+                HTPNShift(v, -dx + HTPNOffXK(scr, OFF_NET), HTPNOffK(scr, OFF_NET));
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
-                HTPNShift(v, tdx, HTPNOffK(scr, OFF_TIME));
+                HTPNShift(v, tdx + HTPNOffXK(scr, OFF_TIME), HTPNOffK(scr, OFF_TIME));
+                if (gS[S_TIMECOLORON]) {
+                    UIColor *c = HTPNColor(gS[S_TIMECOLOR]);
+                    if (![l.textColor isEqual:c]) l.textColor = c;
+                }
                 if (HTPN_TIME_CUSTOM) {
                     UIFont *t = HTPNFont(gS[S_TIMEFONT], l.font.pointSize, gS[S_TIMEWEIGHT]);
                     if (![l.font.fontName isEqual:t.fontName]) l.font = t;
@@ -1038,22 +1064,37 @@ static BOOL HTPNTimeVisible(UIView *tv) {
     return tv && tv.window && !tv.hidden && tv.alpha > 0.01;
 }
 
-// Nhan "Th 7" rieng ben trai gio; tra ve so diem day gio sang phai de ca cum van can giua
+// Cum [Thu][|][Gio]: thu va dau | la nhan rieng; tra ve so diem day gio sang phai de ca cum van can giua
 static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
     UILabel *l = HTPNAssocLabel(sb, &kWeekdayKey);
+    UILabel *sep = HTPNAssocLabel(sb, &kSepKey);
     UIView *tv = HTPNFindTime(sb);
     BOOL show = ON && gS[S_WEEKDAY] && HTPNTimeVisible(tv) && sb.bounds.size.height >= 44;
+    BOOL showSep = show && gS[S_SEPON];
     l.hidden = !show;
+    sep.hidden = !showSep;
     if (!show) return 0;
     UILabel *t = (UILabel *)tv;
     l.font = t.font;
-    l.textColor = t.textColor;
+    l.textColor = HTPNColor(gS[S_WDCOLOR]);
     l.text = HTPNWeekday();
     [l sizeToFit];
-    CGSize s = l.bounds.size;
-    CGFloat half = (s.width + 4) / 2;
+    CGSize s = l.bounds.size, ss = CGSizeZero;
+    if (showSep) {
+        sep.font = t.font;
+        sep.textColor = HTPNColor(gS[S_SEPCOLOR]);
+        sep.text = @"|";
+        [sep sizeToFit];
+        ss = sep.bounds.size;
+    }
+    CGFloat gap = 4;
+    CGFloat extra = s.width + gap + (showSep ? ss.width + gap : 0);
+    CGFloat half = extra / 2;
     CGRect r = HTPNRawRect(tv, sb);
-    l.frame = CGRectMake(r.origin.x - half, CGRectGetMidY(r) - s.height / 2 + HTPNOffK(scr, OFF_WEEKDAY), s.width, s.height);
+    CGFloat x = r.origin.x - half, midY = CGRectGetMidY(r);
+    l.frame = CGRectMake(x + HTPNOffXK(scr, OFF_WEEKDAY), midY - s.height / 2 + HTPNOffK(scr, OFF_WEEKDAY), s.width, s.height);
+    if (showSep)
+        sep.frame = CGRectMake(x + s.width + gap + HTPNOffXK(scr, OFF_SEP), midY - ss.height / 2 + HTPNOffK(scr, OFF_SEP), ss.width, ss.height);
     return half;
 }
 
@@ -1076,7 +1117,7 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
         top = CGRectGetMinY(r);
     }
     CGFloat y = MAX(0, top - s.height + 1) + HTPNOffK(HTPNScreenOf(sb), OFF_SPEED);
-    l.frame = CGRectMake(MAX(4, cx - s.width / 2), y, s.width, s.height);
+    l.frame = CGRectMake(MAX(4, cx - s.width / 2) + HTPNOffXK(HTPNScreenOf(sb), OFF_SPEED), y, s.width, s.height);
 }
 
 // Ve pin, tra ve so diem bi lan sang trai so voi icon goc (de day cum song sang trai)
@@ -1103,35 +1144,39 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
 
     BOOL hasGlyph = mode >= 2 && mode <= 16;
     BOOL textInside = mode == 3 || mode == 6;
+    BOOL showLabel = !(textInside && !charging);
+
+    // Thu tu tu trai sang phai: [icon pin][chu %], ca cum canh phai theo icon goc
+    CGSize ls = CGSizeZero;
+    if (showLabel) {
+        l.hidden = NO;
+        l.font = HTPNFont(gS[S_PILLFONT], 13, gS[S_PILLWEIGHT]);
+        l.text = textInside ? @"\u26A1" : [NSString stringWithFormat:@"%@%d%%", charging ? @"\u26A1" : @"", (int)lroundf(lv * 100)];
+        [l sizeToFit];
+        ls = l.bounds.size;
+        l.textColor = autoColor ? c : HTPNPaint(S_BATTERY, ls);
+        l.frame = CGRectMake(right - ls.width + HTPNOffXK(scr, OFF_PCT), midY - ls.height / 2 + HTPNOffK(scr, OFF_PCT), ls.width, ls.height);
+        right -= ls.width + 3;
+        used += ls.width + 3;
+    } else {
+        l.hidden = YES;
+    }
     if (hasGlyph) {
         CGSize gs = [HTPNBatteryGlyph sizeForStyle:mode];
         g.hidden = NO;
         g.style = mode;
         g.level = lv;
         g.color = c;
+        g.borderColor = HTPNColor(gS[S_BATBORDER]);
         g.gradColors = HTPNGradColors(S_BATTERY);
         g.grad = !autoColor && HTPNGradOn(S_BATTERY);
         g.textColor = mode == 6 ? c : HTPNColor(gS[S_TEXT]);
         g.font = HTPNFont(gS[S_PILLFONT], 9, gS[S_PILLWEIGHT]);
-        g.frame = CGRectMake(right - gs.width, midY - gs.height / 2 + HTPNOffK(scr, OFF_BATT), gs.width, gs.height);
+        g.frame = CGRectMake(right - gs.width + HTPNOffXK(scr, OFF_BATT), midY - gs.height / 2 + HTPNOffK(scr, OFF_BATT), gs.width, gs.height);
         [g setNeedsDisplay];
-        right -= gs.width + 3;
         used += gs.width + 3;
     } else {
         g.hidden = YES;
-    }
-
-    if (textInside && !charging) {
-        l.hidden = YES;
-    } else {
-        l.hidden = NO;
-        l.font = HTPNFont(gS[S_PILLFONT], 13, gS[S_PILLWEIGHT]);
-        l.text = textInside ? @"\u26A1" : [NSString stringWithFormat:@"%@%d%%", charging ? @"\u26A1" : @"", (int)lroundf(lv * 100)];
-        [l sizeToFit];
-        CGSize s = l.bounds.size;
-        l.textColor = autoColor ? c : HTPNPaint(S_BATTERY, s);
-        l.frame = CGRectMake(right - s.width, midY - s.height / 2 + HTPNOffK(scr, OFF_PCT), s.width, s.height);
-        used += s.width + 3;
     }
     used -= 3;
     return MAX(0, ceil(used - r.size.width));
@@ -1219,6 +1264,7 @@ static void HTPNRefreshSpeed(void) {
 }
 - (void)setTextColor:(UIColor *)c {
     if (ON && HTPNIsNetType([self text])) c = HTPNPaint(S_NET, [self bounds].size);
+    else if (ON && gS[S_TIMECOLORON] && objc_getAssociatedObject(self, &kTimeKey)) c = HTPNColor(gS[S_TIMECOLOR]);
     %orig(c);
 }
 - (void)setFont:(UIFont *)f {

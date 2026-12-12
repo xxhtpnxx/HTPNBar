@@ -13,6 +13,21 @@ static NSArray *HTPNGradKeys(void) {
              @"textColor", @"signalColor", @"netColor", @"batteryColor", @"speedColor", @"iconColor"];
 }
 
+// Moi khoa lien quan den mau (de luu / ap dung "Bo mau cua toi")
+static NSArray *HTPNAllColorKeys(void) {
+    NSMutableArray *k = [NSMutableArray array];
+    for (NSString *g in HTPNGradKeys()) {
+        [k addObject:g];
+        [k addObject:[g stringByAppendingString:@"B"]];
+        [k addObject:[g stringByAppendingString:@"C"]];
+        [k addObject:[g stringByAppendingString:@"G"]];
+    }
+    [k addObjectsFromArray:@[@"borderColor", @"gradDir", @"batteryAuto", @"sigBars", @"sig1", @"sig2", @"sig3", @"sig4",
+                             @"wifiBars", @"wifi1", @"wifi2", @"wifi3", @"timeColor", @"timeColorOn", @"weekdayColor",
+                             @"sepOn", @"sepColor", @"batBorder", @"batHigh", @"batMid", @"batLow", @"storageText", @"speedPill"]];
+    return k;
+}
+
 static NSDictionary *HTPNDefaultColors(void) {
     return @{@"textColor": @"#FFFFFF", @"borderColor": @"#FFFFFF",
              @"pill0": @"#1D9E75", @"pill1": @"#E24B4A", @"pill2": @"#1D9E75",
@@ -105,6 +120,28 @@ static void HTPNSave(NSDictionary *values) {
 
 static id HTPNRead(NSString *key) {
     return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, kHTPNDomain));
+}
+
+#define kSavedSetsKey @"savedColorSets"
+
+static NSDictionary *HTPNSavedSets(void) {
+    id v = HTPNRead(kSavedSetsKey);
+    return [v isKindOfClass:NSDictionary.class] ? v : @{};
+}
+
+// Gia tri hien tai cua mot khoa (da luu, hoac mac dinh)
+static id HTPNCurrentValue(NSString *key) {
+    id v = HTPNRead(key);
+    if (v) return v;
+    for (int i = 0; i < S_PREF_COUNT; i++) {
+        if (![kHTPNKeys[i] isEqualToString:key]) continue;
+        uint64_t d = kHTPNDefaults[i];
+        BOOL isColor = d > 0xFF || [key hasSuffix:@"Color"] || [key hasSuffix:@"B"] || [key hasSuffix:@"C"];
+        if (isColor && ![key hasSuffix:@"G"] && ![key hasSuffix:@"On"] && ![key hasSuffix:@"Bars"] && ![key isEqualToString:@"gradDir"] && ![key isEqualToString:@"batteryAuto"])
+            return [NSString stringWithFormat:@"#%06llX", d];
+        return @(d);
+    }
+    return nil;
 }
 
 static NSString *HTPNHexFor(NSString *key) {
@@ -638,9 +675,82 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 - (NSArray *)specifiers {
     if (!_specifiers) {
         NSString *pl = [self.specifier propertyForKey:@"plist"];
-        _specifiers = pl ? [self loadSpecifiersFromPlistName:pl target:self] : [NSMutableArray array];
+        NSMutableArray *specs = pl ? [[self loadSpecifiersFromPlistName:pl target:self] mutableCopy] : [NSMutableArray array];
+        if ([pl isEqualToString:@"Colors"]) {
+            NSMutableArray *mine = [NSMutableArray array];
+            PSSpecifier *grp = [PSSpecifier groupSpecifierWithName:@"Bộ màu của tôi"];
+            [grp setProperty:@"Lưu toàn bộ màu đang chỉnh (ô, chữ, giờ, sóng, Wi‑Fi, pin) thành một bộ để chọn lại sau. Chạm vào một bộ để áp dụng hoặc xoá." forKey:@"footerText"];
+            [mine addObject:grp];
+            NSArray *names = [HTPNSavedSets().allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+            for (NSString *n in names) [mine addObject:[self buttonNamed:n action:@selector(savedTapped:) props:@{@"savedName": n, @"sf": @"paintpalette.fill", @"tint": @"#7F77DD"}]];
+            [mine addObject:[self buttonNamed:@"Lưu bộ màu hiện tại…" action:@selector(saveCurrentSet:) props:@{@"sf": @"plus", @"tint": @"#1D9E75"}]];
+            NSIndexSet *at = [NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, mine.count)];
+            [specs insertObjects:mine atIndexes:at];
+        }
+        _specifiers = specs;
     }
     return _specifiers;
+}
+
+- (PSSpecifier *)buttonNamed:(NSString *)name action:(SEL)action props:(NSDictionary *)props {
+    PSSpecifier *sp = [PSSpecifier preferenceSpecifierNamed:name target:self set:NULL get:NULL detail:Nil cell:PSButtonCell edit:Nil];
+    if ([sp respondsToSelector:@selector(setButtonAction:)])
+        ((void (*)(id, SEL, SEL))objc_msgSend)(sp, @selector(setButtonAction:), action);
+    [sp setProperty:NSStringFromSelector(action) forKey:@"action"];
+    for (NSString *k in props) [sp setProperty:props[k] forKey:k];
+    return sp;
+}
+
+- (void)saveCurrentSet:(PSSpecifier *)spec {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Lưu bộ màu" message:@"Đặt tên cho bộ màu đang chỉnh"
+                                                        preferredStyle:UIAlertControllerStyleAlert];
+    [a addTextFieldWithConfigurationHandler:^(UITextField *tf) {
+        tf.placeholder = @"Ví dụ: Xanh đêm";
+        tf.text = [NSString stringWithFormat:@"Bộ màu %lu", (unsigned long)HTPNSavedSets().count + 1];
+        tf.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    __weak typeof(self) ws = self;
+    [a addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Lưu" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        NSString *name = [a.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (name.length == 0) return;
+        NSMutableDictionary *set = [NSMutableDictionary dictionary];
+        for (NSString *k in HTPNAllColorKeys()) { id v = HTPNCurrentValue(k); if (v) set[k] = v; }
+        NSMutableDictionary *all = [HTPNSavedSets() mutableCopy];
+        all[name] = set;
+        HTPNSave(@{kSavedSetsKey: all});
+        [ws reloadSpecifiers];
+    }]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+
+- (void)savedTapped:(PSSpecifier *)spec {
+    NSString *name = [spec propertyForKey:@"savedName"];
+    NSDictionary *set = HTPNSavedSets()[name];
+    if (!set) return;
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:name message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) ws = self;
+    [a addAction:[UIAlertAction actionWithTitle:@"Áp dụng bộ màu này" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        HTPNSave(set);
+        [ws reloadSpecifiers];
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Ghi đè bằng màu hiện tại" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        NSMutableDictionary *cur = [NSMutableDictionary dictionary];
+        for (NSString *k in HTPNAllColorKeys()) { id v = HTPNCurrentValue(k); if (v) cur[k] = v; }
+        NSMutableDictionary *all = [HTPNSavedSets() mutableCopy];
+        all[name] = cur;
+        HTPNSave(@{kSavedSetsKey: all});
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Xoá bộ màu" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+        NSMutableDictionary *all = [HTPNSavedSets() mutableCopy];
+        [all removeObjectForKey:name];
+        HTPNSave(@{kSavedSetsKey: all});
+        [ws reloadSpecifiers];
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
+    a.popoverPresentationController.sourceView = self.view;
+    a.popoverPresentationController.sourceRect = CGRectMake(self.view.bounds.size.width / 2, self.view.bounds.size.height / 2, 1, 1);
+    [self presentViewController:a animated:YES completion:nil];
 }
 @end
 

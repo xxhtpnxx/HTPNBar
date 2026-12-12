@@ -12,7 +12,7 @@
 #define kHTPNBias         1000                         // vi tri luu theo 0.1 diem, cong 1000 de khong am
 
 // Thu tu 7 phan trong moi man hinh
-enum { OFF_WEEKDAY = 0, OFF_TIME, OFF_SPEED, OFF_SIGNAL, OFF_WIFI, OFF_NET, OFF_BATT, OFF_PCT, OFF_ICONS,
+enum { OFF_WEEKDAY = 0, OFF_TIME, OFF_SEP, OFF_SPEED, OFF_SIGNAL, OFF_WIFI, OFF_NET, OFF_BATT, OFF_PCT, OFF_ICONS,
        OFF_PILL0, OFF_PILL1, OFF_PILL2, OFF_PILL3, OFF_PILL4, OFF_PILL5, OFF_COUNT };
 
 enum {
@@ -33,6 +33,10 @@ enum {
     S_SIGBARS, S_SIG1, S_SIG2, S_SIG3, S_SIG4,   // cot song: moi vach mot mau
     S_WIFIBARS, S_WIFI1, S_WIFI2, S_WIFI3,       // Wi-Fi: moi vach mot mau
     S_STORAGEMIN,                                // quet dung luong moi N phut (1-240)
+    S_TIMECOLOR, S_TIMECOLORON, S_WDCOLOR, S_SEPON, S_SEPCOLOR,   // mau gio, thu, dau |
+    S_BATBORDER, S_BATHIGH, S_BATMID, S_BATLOW,                    // vien pin, ruot pin theo muc
+    S_STORAGETEXT, S_SPEEDPILL,                                    // chu dung luong, nen o 3 khi hien toc do
+    S_OFFX_FIRST, S_OFFX_LAST = S_OFFX_FIRST + 3 * OFF_COUNT - 1,  // trai/phai, cung thu tu nhu len/xuong
     S_PREF_COUNT,
     S_INFO = S_PREF_COUNT,   // dung luong | so lan sac | nhiet do | % pin chai
     S_SPEED,                 // KB/s xuong | KB/s len << 32
@@ -46,9 +50,9 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"signalColor", @"netColor", @"batteryColor", @"batteryMode", @"batteryAuto",
     @"speedPos", @"speedFmt", @"speedColor",
     @"fontSize", @"pillHeight", @"padX", @"gap", @"borderWidth", @"borderColor", @"margin",
-    @"homeWeekday", @"homeTime", @"homeSpeed", @"homeSignal", @"homeWifi", @"homeNet", @"homeBattery", @"homePct", @"homeIcons", @"homePill1", @"homePill2", @"homePill3", @"homePill4", @"homePill5", @"homePill6",
-    @"lockWeekday", @"lockTime", @"lockSpeed", @"lockSignal", @"lockWifi", @"lockNet", @"lockBattery", @"lockPct", @"lockIcons", @"lockPill1", @"lockPill2", @"lockPill3", @"lockPill4", @"lockPill5", @"lockPill6",
-    @"appWeekday", @"appTime", @"appSpeed", @"appSignal", @"appWifi", @"appNet", @"appBattery", @"appPct", @"appIcons", @"appPill1", @"appPill2", @"appPill3", @"appPill4", @"appPill5", @"appPill6",
+    @"homeWeekday", @"homeTime", @"homeSep", @"homeSpeed", @"homeSignal", @"homeWifi", @"homeNet", @"homeBattery", @"homePct", @"homeIcons", @"homePill1", @"homePill2", @"homePill3", @"homePill4", @"homePill5", @"homePill6",
+    @"lockWeekday", @"lockTime", @"lockSep", @"lockSpeed", @"lockSignal", @"lockWifi", @"lockNet", @"lockBattery", @"lockPct", @"lockIcons", @"lockPill1", @"lockPill2", @"lockPill3", @"lockPill4", @"lockPill5", @"lockPill6",
+    @"appWeekday", @"appTime", @"appSep", @"appSpeed", @"appSignal", @"appWifi", @"appNet", @"appBattery", @"appPct", @"appIcons", @"appPill1", @"appPill2", @"appPill3", @"appPill4", @"appPill5", @"appPill6",
     @"storageGB", @"pillFont", @"timeFont",
     @"iconsOn", @"icRotation", @"icBluetooth", @"icLocation", @"icAlarm", @"icFocus", @"icAirplane", @"icVPN", @"icLowPower",
     @"iconColor", @"iconSize",
@@ -59,7 +63,13 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"pillWeight", @"timeWeight",
     @"sigBars", @"sig1", @"sig2", @"sig3", @"sig4",
     @"wifiBars", @"wifi1", @"wifi2", @"wifi3",
-    @"storageMinutes"
+    @"storageMinutes",
+    @"timeColor", @"timeColorOn", @"weekdayColor", @"sepOn", @"sepColor",
+    @"batBorder", @"batHigh", @"batMid", @"batLow",
+    @"storageText", @"speedPill",
+    @"homeWeekdayX", @"homeTimeX", @"homeSepX", @"homeSpeedX", @"homeSignalX", @"homeWifiX", @"homeNetX", @"homeBatteryX", @"homePctX", @"homeIconsX", @"homePill1X", @"homePill2X", @"homePill3X", @"homePill4X", @"homePill5X", @"homePill6X",
+    @"lockWeekdayX", @"lockTimeX", @"lockSepX", @"lockSpeedX", @"lockSignalX", @"lockWifiX", @"lockNetX", @"lockBatteryX", @"lockPctX", @"lockIconsX", @"lockPill1X", @"lockPill2X", @"lockPill3X", @"lockPill4X", @"lockPill5X", @"lockPill6X",
+    @"appWeekdayX", @"appTimeX", @"appSepX", @"appSpeedX", @"appSignalX", @"appWifiX", @"appNetX", @"appBatteryX", @"appPctX", @"appIconsX", @"appPill1X", @"appPill2X", @"appPill3X", @"appPill4X", @"appPill5X", @"appPill6X"
 };
 
 static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
@@ -68,9 +78,9 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0xE24B4A, 0xE24B4A, 0x5DCAA5, 0, 0,
     1, 0, 0xF09595,
     11, 14, 4, 3, 0, 0xFFFFFF, 22,
-    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
-    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
-    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
     1, 0, 0,
     1, 1, 1, 1, 1, 1, 1, 1, 1,
     0xFFFFFF, 10,
@@ -81,7 +91,13 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     6, 5,
     0, 0xE24B4A, 0xEF9F27, 0x5DCAA5, 0x378ADD,
     0, 0x5DCAA5, 0x378ADD, 0x7F77DD,
-    10
+    10,
+    0xFFFFFF, 0, 0xF09595, 1, 0x878787,
+    0xFFFFFF, 0x5DCAA5, 0xEF9F27, 0xE24B4A,
+    0xFFFFFF, 0x378ADD,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias
 };
 
 // Cac cho co mau (thu tu khop voi S_COLB0.. va S_GRAD0..)
@@ -103,7 +119,8 @@ static inline uint64_t HTPNParseSlot(int i, id v) {
     }
     if ([v isKindOfClass:NSNumber.class]) {
         long long x = llround([v doubleValue]);
-        if (i >= S_OFF_FIRST && i <= S_OFF_LAST) x = llround([v doubleValue] * 10) + kHTPNBias;
+        if ((i >= S_OFF_FIRST && i <= S_OFF_LAST) || (i >= S_OFFX_FIRST && i <= S_OFFX_LAST))
+            x = llround([v doubleValue] * 10) + kHTPNBias;
         return x < 0 ? 0 : (uint64_t)x;
     }
     return kHTPNDefaults[i];

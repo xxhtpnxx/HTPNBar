@@ -220,9 +220,87 @@
 			<key>cell</key>
 			<string>PSButtonCell</string>
 			<key>colorKey</key>
+			<string>storageText</string>
+			<key>label</key>
+			<string>Chữ dung lượng (ô 3)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>speedPill</string>
+			<key>label</key>
+			<string>Nền ô 3 khi hiện tốc độ mạng</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
 			<string>borderColor</string>
 			<key>label</key>
 			<string>Màu viền ô</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Màu chữ tốc độ mạng chỉnh ở mục Tốc độ mạng (dùng cho cả chữ trên giờ và trong ô 3).</string>
+			<key>label</key>
+			<string>Ngày giờ</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>timeColorOn</string>
+			<key>label</key>
+			<string>Đổi màu giờ</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>timeColor</string>
+			<key>label</key>
+			<string>Màu giờ</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>weekdayColor</string>
+			<key>label</key>
+			<string>Màu thứ</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>sepOn</string>
+			<key>label</key>
+			<string>Hiện dấu | giữa thứ và giờ</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>sepColor</string>
+			<key>label</key>
+			<string>Màu dấu |</string>
 		</dict>
 	</array>
 	<key>title</key>
