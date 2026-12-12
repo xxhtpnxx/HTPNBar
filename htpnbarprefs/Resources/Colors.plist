@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chạm một bộ để áp dụng cho tất cả. Sau đó vẫn chỉnh lại từng màu được.</string>
+			<key>label</key>
+			<string>Bộ màu có sẵn</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>applyTheme:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Giống ảnh mẫu (xanh – đỏ)</string>
+			<key>theme</key>
+			<string>sample</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>applyTheme:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Pastel</string>
+			<key>theme</key>
+			<string>pastel</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>applyTheme:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Đen trắng</string>
+			<key>theme</key>
+			<string>mono</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>applyTheme:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Neon</string>
+			<key>theme</key>
+			<string>neon</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Bảng chọn màu có lưới màu, dải phổ và thanh RGB. Màu đã dùng được lưu lại để chọn nhanh.</string>
+			<key>label</key>
+			<string>Màu nền từng ô</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>pill0</string>
+			<key>label</key>
+			<string>Ô 1 · Ngày dương</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>pill1</string>
+			<key>label</key>
+			<string>Ô 2 · Ngày âm</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>pill2</string>
+			<key>label</key>
+			<string>Ô 3 · Dung lượng / tốc độ</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>pill3</string>
+			<key>label</key>
+			<string>Ô 4 · Số lần sạc</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>pill4</string>
+			<key>label</key>
+			<string>Ô 5 · Nhiệt độ pin</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>pill5</string>
+			<key>label</key>
+			<string>Ô 6 · Độ chai pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Chữ và viền</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>textColor</string>
+			<key>label</key>
+			<string>Màu chữ trong ô</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>borderColor</string>
+			<key>label</key>
+			<string>Màu viền ô</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Màu sắc</string>
+</dict>
+</plist>

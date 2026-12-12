@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Màu</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>signalColor</string>
+			<key>label</key>
+			<string>Cột sóng và Wi‑Fi</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>netColor</string>
+			<key>label</key>
+			<string>Chữ 5G / LTE</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>batteryColor</string>
+			<key>label</key>
+			<string>Pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>batteryAuto</string>
+			<key>label</key>
+			<string>Đổi màu pin theo mức (xanh – vàng – đỏ)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Kiểu "% trong" hiện số ngay trong icon. Khi đang sạc sẽ có thêm ⚡.</string>
+			<key>label</key>
+			<string>Kiểu pin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>batteryMode</string>
+			<key>label</key>
+			<string>Kiểu hiển thị</string>
+			<key>validTitles</key>
+			<array>
+				<string>Chỉ %</string>
+				<string>Icon gốc iOS</string>
+				<string>Ngang · viền</string>
+				<string>Ngang · % trong</string>
+				<string>Dọc · viền</string>
+				<string>Dọc · mảnh</string>
+				<string>Vòng tròn · % trong</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+			</array>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Sóng, 5G &amp; pin</string>
+</dict>
+</plist>

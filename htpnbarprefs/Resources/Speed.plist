@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chỉ cập nhật khi màn hình sáng và mạng có thay đổi.</string>
+			<key>label</key>
+			<string>Vị trí</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>key</key>
+			<string>speedPos</string>
+			<key>validTitles</key>
+			<array>
+				<string>Tắt</string>
+				<string>Trên giờ</string>
+				<string>Thay ô 3</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Kiểu</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>speedFmt</string>
+			<key>validTitles</key>
+			<array>
+				<string>Tổng</string>
+				<string>↓ và ↑</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Màu</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickColor:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>colorKey</key>
+			<string>speedColor</string>
+			<key>label</key>
+			<string>Màu chữ tốc độ (trên giờ)</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Tốc độ mạng</string>
+</dict>
+</plist>

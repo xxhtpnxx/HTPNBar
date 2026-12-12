@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Áp dụng cho các ô, chữ tốc độ mạng và % pin.</string>
+			<key>label</key>
+			<string>Ô thông tin</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>pillFont</string>
+			<key>label</key>
+			<string>Phông các ô</string>
+			<key>validTitles</key>
+			<array>
+				<string>Hệ thống</string>
+				<string>Bo tròn (Rounded)</string>
+				<string>Đơn cách (Mono)</string>
+				<string>Có chân (New York)</string>
+				<string>Avenir Next</string>
+				<string>Futura</string>
+				<string>Chalkboard</string>
+				<string>Menlo</string>
+				<string>Georgia</string>
+				<string>Marker Felt</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+				<integer>8</integer>
+				<integer>9</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Áp dụng cho giờ và thứ. Đổi về Hệ thống thì respring để trả lại phông gốc.</string>
+			<key>label</key>
+			<string>Giờ</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>timeFont</string>
+			<key>label</key>
+			<string>Phông giờ</string>
+			<key>validTitles</key>
+			<array>
+				<string>Hệ thống</string>
+				<string>Bo tròn (Rounded)</string>
+				<string>Đơn cách (Mono)</string>
+				<string>Có chân (New York)</string>
+				<string>Avenir Next</string>
+				<string>Futura</string>
+				<string>Chalkboard</string>
+				<string>Menlo</string>
+				<string>Georgia</string>
+				<string>Marker Felt</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+				<integer>8</integer>
+				<integer>9</integer>
+			</array>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Phông chữ</string>
+</dict>
+</plist>

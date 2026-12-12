@@ -6,6 +6,10 @@ Tweak thanh trạng thái cho iOS 15–16 (rootless, Dopamine).
 - Số lần sạc, nhiệt độ pin, độ chai pin
 - Tuỳ chỉnh màu từng ô, bộ màu có sẵn, độ bo góc
 - Màu sóng / Wi‑Fi / 5G, kiểu hiển thị pin
+- Kích thước ô, viền, cỡ chữ, phông chữ (10 phông)
+- Chỉnh vị trí lên/xuống riêng cho từng phần
+- 7 kiểu pin: chỉ %, icon iOS, ngang, ngang % trong, dọc, dọc mảnh, vòng tròn
+- Biểu tượng trạng thái: khoá xoay, Bluetooth, định vị, báo thức, tập trung, máy bay, VPN, nguồn điện thấp
 - Tự ngừng khi tắt màn hình để tiết kiệm pin
 
 ## Build

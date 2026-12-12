@@ -1,21 +1,14 @@
-// HTPNBar 1.1 - thanh trang thai tuy chinh
-// Thu + gio, ngay duong/am, dung luong trong (hoac toc do mang), so lan sac, nhiet do, do chai pin
-// Mau tung o, bo goc, mau song/5G, kieu pin, toc do mang. iOS 15-16 rootless (Dopamine)
+// HTPNBar 1.2 - thanh trang thai tuy chinh (iOS 15-16, rootless)
 
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
-#include <notify.h>
+#include <dlfcn.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <sys/socket.h>
 #include <string.h>
-
-#define kDomain       CFSTR("com.htpn.htpnbar")
-#define kNotifyUpdate "com.htpn.htpnbar.update"   // cai dat / thong so pin doi
-#define kNotifySpeed  "com.htpn.htpnbar.speed"    // toc do mang doi
-#define kNotifyPrefs  "com.htpn.htpnbar.prefs"    // trang Cai dat vua luu
-#define kFlag         (1ULL << 63)
+#import "HTPNShared.h"
 
 extern void htpn_lunar(int dd, int mm, int yy, double tz, int *outDay, int *outMonth);
 
@@ -26,47 +19,16 @@ extern io_object_t IOServiceGetMatchingService(mach_port_t mainPort, CFDictionar
 extern kern_return_t IORegistryEntryCreateCFProperties(io_object_t entry, CFMutableDictionaryRef *properties, CFAllocatorRef allocator, uint32_t options);
 extern kern_return_t IOObjectRelease(io_object_t object);
 
-// Class rieng cua Apple (chi khai bao, khong link truc tiep)
 @interface _UIStatusBar : UIView @end
 @interface _UIStatusBarStringView : UILabel @end
 @interface _UIStatusBarSignalView : UIView @end
 @interface _UIBatteryView : UIView @end
 
-#pragma mark - Cai dat (chia se qua notify state, app sandbox van doc duoc)
-
-enum {
-    S_ENABLED = 0, S_WEEKDAY, S_RADIUS, S_TEXT,
-    S_PILL0, S_PILL1, S_PILL2, S_PILL3, S_PILL4, S_PILL5,
-    S_SIGNAL, S_NET, S_BATTERY, S_BATMODE, S_BATAUTO,
-    S_SPDPOS, S_SPDFMT, S_SPDCOLOR,
-    S_PREF_COUNT,
-    S_INFO = S_PREF_COUNT,   // dung luong | so lan sac | nhiet do | % pin chai
-    S_SPEED,                 // KB/s xuong | KB/s len << 32
-    S_COUNT
-};
-
-static NSString *const kKeys[S_PREF_COUNT] = {
-    @"enabled", @"weekday", @"radius", @"textColor",
-    @"pill0", @"pill1", @"pill2", @"pill3", @"pill4", @"pill5",
-    @"signalColor", @"netColor", @"batteryColor", @"batteryMode", @"batteryAuto",
-    @"speedPos", @"speedFmt", @"speedColor"
-};
-
-// batteryMode: 0 = chi hien %, 1 = icon co % ben trong
-// speedPos: 0 = tat, 1 = chu nho tren gio, 2 = thay o dung luong. speedFmt: 0 = tong, 1 = xuong va len
-static const uint64_t kDefaults[S_PREF_COUNT] = {
-    1, 1, 4, 0xFFFFFF,
-    0x1D9E75, 0xE24B4A, 0x1D9E75, 0x1D9E75, 0xE24B4A, 0x1D9E75,
-    0xE24B4A, 0xE24B4A, 0x5DCAA5, 0, 0,
-    1, 0, 0xF09595
-};
-
 static uint64_t gS[S_COUNT];
-static int gTok[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
-static char kLeftKey, kRightKey, kSpeedKey, kPctKey;
+static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey;
 
 #define ON (gS[S_ENABLED] != 0)
 #define INFO          gS[S_INFO]
@@ -76,53 +38,40 @@ static char kLeftKey, kRightKey, kSpeedKey, kPctKey;
 #define INFO_TEMP     (((INFO >> 32) & 0xFFF) / 10.0)
 #define INFO_HEALTH   (unsigned)((INFO >> 44) & 0xFF)
 
-static void HTPNRegisterTokens(void) {
-    for (int i = 0; i < S_COUNT; i++) {
-        char name[64];
-        snprintf(name, sizeof name, "com.htpn.htpnbar.s.%d", i);
-        if (notify_register_check(name, &gTok[i]) != NOTIFY_STATUS_OK) gTok[i] = -1;
-    }
-}
-
-static void HTPNReadAll(void) {
-    for (int i = 0; i < S_COUNT; i++) {
-        uint64_t v = 0;
-        if (gTok[i] >= 0) notify_get_state(gTok[i], &v);
-        if (v & kFlag) gS[i] = v & ~kFlag;
-        else gS[i] = i < S_PREF_COUNT ? kDefaults[i] : 0;
-    }
-}
-
-static void HTPNSet(int i, uint64_t v) {
-    gS[i] = v;
-    if (gTok[i] >= 0) notify_set_state(gTok[i], v | kFlag);
-}
+static void HTPNReadAll(void) { for (int i = 0; i < S_COUNT; i++) gS[i] = HTPNGetState(i); }
+static void HTPNSetLocal(int i, uint64_t v) { gS[i] = v; HTPNSetState(i, v); }
+static CGFloat HTPNOff(int i) { return (CGFloat)((long long)gS[i] - kHTPNBias); }
+static CGFloat HTPNClamp(uint64_t v, CGFloat lo, CGFloat hi) { return MAX(lo, MIN(hi, (CGFloat)v)); }
 
 static UIColor *HTPNColor(uint64_t c) {
     return [UIColor colorWithRed:((c >> 16) & 0xFF) / 255.0 green:((c >> 8) & 0xFF) / 255.0 blue:(c & 0xFF) / 255.0 alpha:1];
 }
 
-#pragma mark - SpringBoard: doc cai dat, thu thap so lieu
+#pragma mark - Phong chu
 
-static uint64_t HTPNParse(id v, uint64_t def) {
-    if ([v isKindOfClass:NSString.class]) {
-        NSString *s = [(NSString *)v stringByReplacingOccurrencesOfString:@"#" withString:@""];
-        unsigned int x = 0;
-        if (s.length == 6 && [[NSScanner scannerWithString:s] scanHexInt:&x]) return x;
-        return def;
+static UIFont *HTPNFont(uint64_t kind, CGFloat size, UIFontWeight w) {
+    UIFont *base = [UIFont monospacedDigitSystemFontOfSize:size weight:w];
+    BOOL bold = w >= UIFontWeightSemibold;
+    NSString *name = nil;
+    switch (kind) {
+        case 1: case 3: {
+            UIFontDescriptor *d = [base.fontDescriptor fontDescriptorWithDesign:kind == 1 ? UIFontDescriptorSystemDesignRounded : UIFontDescriptorSystemDesignSerif];
+            return d ? [UIFont fontWithDescriptor:d size:size] : base;
+        }
+        case 2: return [UIFont monospacedSystemFontOfSize:size weight:w];
+        case 4: name = bold ? @"AvenirNext-Bold" : @"AvenirNext-DemiBold"; break;
+        case 5: name = bold ? @"Futura-Bold" : @"Futura-Medium"; break;
+        case 6: name = @"ChalkboardSE-Bold"; break;
+        case 7: name = @"Menlo-Bold"; break;
+        case 8: name = @"Georgia-Bold"; break;
+        case 9: name = @"MarkerFelt-Wide"; break;
+        default: return base;
     }
-    if ([v isKindOfClass:NSNumber.class]) return (uint64_t)MAX(0LL, llround([v doubleValue]));
-    return def;
+    UIFont *f = [UIFont fontWithName:name size:size];
+    return f ?: base;
 }
 
-static void HTPNPublishPrefs(void) {
-    CFPreferencesAppSynchronize(kDomain);
-    for (int i = 0; i < S_PREF_COUNT; i++) {
-        id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)kKeys[i], kDomain));
-        HTPNSet(i, HTPNParse(v, kDefaults[i]));
-    }
-    notify_post(kNotifyUpdate);
-}
+#pragma mark - SpringBoard: thu thap so lieu
 
 static NSNumber *HTPNNum(NSDictionary *d, NSString *key) {
     id v = d[key];
@@ -131,7 +80,6 @@ static NSNumber *HTPNNum(NSDictionary *d, NSString *key) {
 
 static void HTPNCollect(void) {
     uint64_t storage = 0, cycles = 0, temp = 0, health = 0;
-
     NSDictionary *fs = [[NSFileManager defaultManager] attributesOfFileSystemForPath:@"/private/var" error:nil];
     NSNumber *freeSize = HTPNNum(fs, NSFileSystemFreeSize);
     if (freeSize) storage = MIN(0xFFFFULL, freeSize.unsignedLongLongValue / 1000000000ULL);
@@ -152,12 +100,11 @@ static void HTPNCollect(void) {
         }
         IOObjectRelease(svc);
     }
-
     uint64_t s = (storage & 0xFFFF) | ((cycles & 0xFFFF) << 16) | ((temp & 0xFFF) << 32)
                | ((health & 0xFF) << 44) | (1ULL << 52);
-    if (s == gS[S_INFO]) return;          // khong doi -> khong bao cac app
-    HTPNSet(S_INFO, s);
-    notify_post(kNotifyUpdate);
+    if (s == gS[S_INFO]) return;
+    HTPNSetLocal(S_INFO, s);
+    notify_post(kHTPNNotifyUpdate);
 }
 
 static uint64_t gLastIn = 0, gLastOut = 0;
@@ -177,7 +124,6 @@ static void HTPNSpeedTick(void) {
         }
     }
     freeifaddrs(list);
-
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     uint64_t speed = 0;
     if (gLastT > 0 && now > gLastT) {
@@ -189,17 +135,66 @@ static void HTPNSpeedTick(void) {
         speed = down | (up << 32);
     }
     gLastIn = in; gLastOut = out; gLastT = now;
-    if (speed == gS[S_SPEED]) return;     // mang dung yen -> khong bao
-    HTPNSet(S_SPEED, speed);
-    notify_post(kNotifySpeed);
+    if (speed == gS[S_SPEED]) return;
+    HTPNSetLocal(S_SPEED, speed);
+    notify_post(kHTPNNotifySpeed);
 }
 
-static NSTimer *gInfoTimer = nil, *gSpeedTimer = nil;
+static id HTPNGet(id obj, NSString *key) {
+    if (!obj) return nil;
+    SEL s = NSSelectorFromString(key);
+    if (![obj respondsToSelector:s]) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(obj, s);
+}
+
+static BOOL HTPNGetBool(id obj, NSString *key) {
+    if (!obj) return NO;
+    SEL s = NSSelectorFromString(key);
+    if (![obj respondsToSelector:s]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(obj, s);
+}
+
+static BOOL HTPNEntryOn(id data, NSString *key) {
+    id e = HTPNGet(data, key);
+    if (!e) return NO;
+    if ([e respondsToSelector:@selector(isEnabled)]) return ((BOOL (*)(id, SEL))objc_msgSend)(e, @selector(isEnabled));
+    return YES;
+}
+
+static void HTPNCollectIcons(void) {
+    id data = nil;
+    for (UIView *sb in gStatusBars.allObjects) {
+        data = HTPNGet(sb, @"currentData") ?: HTPNGet(sb, @"currentAggregatedData");
+        if (data) break;
+    }
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ dlopen("/System/Library/PrivateFrameworks/BluetoothManager.framework/BluetoothManager", RTLD_LAZY); });
+
+    uint64_t m = 0;
+    id rot = HTPNGet((id)objc_getClass("SBOrientationLockManager"), @"sharedInstance");
+    if (HTPNGetBool(rot, @"isUserLocked") || HTPNEntryOn(data, @"rotationLockEntry")) m |= 1 << 0;
+    id bt = HTPNGet((id)objc_getClass("BluetoothManager"), @"sharedInstance");
+    if (HTPNGetBool(bt, @"enabled") || HTPNEntryOn(data, @"bluetoothEntry")) m |= 1 << 1;
+    if (HTPNEntryOn(data, @"locationEntry")) m |= 1 << 2;
+    if (HTPNEntryOn(data, @"alarmEntry")) m |= 1 << 3;
+    if (HTPNEntryOn(data, @"quietModeEntry") || HTPNEntryOn(data, @"doNotDisturbEntry") || HTPNEntryOn(data, @"focusEntry")) m |= 1 << 4;
+    id air = HTPNGet((id)objc_getClass("SBAirplaneModeController"), @"sharedInstance");
+    if (HTPNGetBool(air, @"isInAirplaneMode") || HTPNEntryOn(data, @"airplaneModeEntry")) m |= 1 << 5;
+    if (HTPNEntryOn(data, @"vpnEntry")) m |= 1 << 6;
+    if (NSProcessInfo.processInfo.lowPowerModeEnabled) m |= 1 << 7;
+
+    if (m == gS[S_ICONSTATE]) return;
+    HTPNSetLocal(S_ICONSTATE, m);
+    notify_post(kHTPNNotifyUpdate);
+}
+
+static NSTimer *gInfoTimer = nil, *gSpeedTimer = nil, *gIconTimer = nil;
 static BOOL gScreenOff = NO;
 
 static void HTPNStopTimers(void) {
     [gInfoTimer invalidate]; gInfoTimer = nil;
     [gSpeedTimer invalidate]; gSpeedTimer = nil;
+    [gIconTimer invalidate]; gIconTimer = nil;
 }
 
 static void HTPNStartTimers(void) {
@@ -207,22 +202,28 @@ static void HTPNStartTimers(void) {
     HTPNCollect();
     gInfoTimer = [NSTimer scheduledTimerWithTimeInterval:60 repeats:YES block:^(NSTimer *t) { HTPNCollect(); }];
     gInfoTimer.tolerance = 10;
-    if (ON && gS[S_SPDPOS] != 0) {
+    if (!ON) return;
+    if (gS[S_SPDPOS] != 0) {
         gLastT = 0;
         HTPNSpeedTick();
         gSpeedTimer = [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) { HTPNSpeedTick(); }];
         gSpeedTimer.tolerance = 0.3;
     }
+    if (gS[S_ICONS_ON]) {
+        HTPNCollectIcons();
+        gIconTimer = [NSTimer scheduledTimerWithTimeInterval:2 repeats:YES block:^(NSTimer *t) { HTPNCollectIcons(); }];
+        gIconTimer.tolerance = 0.5;
+    }
 }
 
-#pragma mark - Tien ich hien thi
+#pragma mark - Tien ich
 
 static void HTPNSetColorProp(id obj, NSString *name, UIColor *c) {
     SEL g = NSSelectorFromString(name);
     SEL s = NSSelectorFromString([NSString stringWithFormat:@"set%@%@:", [[name substringToIndex:1] uppercaseString], [name substringFromIndex:1]]);
     if (!c || ![obj respondsToSelector:g] || ![obj respondsToSelector:s]) return;
     UIColor *cur = ((id (*)(id, SEL))objc_msgSend)(obj, g);
-    if ([cur isEqual:c]) return;          // tranh vong lap layout
+    if ([cur isEqual:c]) return;
     ((void (*)(id, SEL, id))objc_msgSend)(obj, s, c);
 }
 
@@ -232,6 +233,11 @@ static void HTPNSetBoolProp(id obj, NSString *name, BOOL v) {
     if (![obj respondsToSelector:g] || ![obj respondsToSelector:s]) return;
     if (((BOOL (*)(id, SEL))objc_msgSend)(obj, g) == v) return;
     ((void (*)(id, SEL, BOOL))objc_msgSend)(obj, s, v);
+}
+
+static void HTPNShiftY(UIView *v, CGFloat dy) {
+    CGAffineTransform t = CGAffineTransformMakeTranslation(0, dy);
+    if (!CGAffineTransformEqualToTransform(v.transform, t)) v.transform = t;
 }
 
 static BOOL HTPNInStatusBar(UIView *v) {
@@ -247,6 +253,15 @@ static UIView *HTPNFind(UIView *root, Class cls) {
     for (UIView *s in root.subviews) {
         if ([s isKindOfClass:cls]) return s;
         UIView *r = HTPNFind(s, cls);
+        if (r) return r;
+    }
+    return nil;
+}
+
+static UIView *HTPNFindTime(UIView *root) {
+    for (UIView *s in root.subviews) {
+        if (objc_getAssociatedObject(s, &kTimeKey)) return s;
+        UIView *r = HTPNFindTime(s);
         if (r) return r;
     }
     return nil;
@@ -299,6 +314,7 @@ static UIColor *HTPNBatteryColor(void) {
 
 @interface HTPNBarView : UIView
 @property (nonatomic, assign) BOOL rightSide;
+@property (nonatomic, assign) CGFloat pillHeight;
 @property (nonatomic, strong) NSArray<UILabel *> *pills;
 - (instancetype)initRight:(BOOL)right;
 - (void)refresh;
@@ -314,7 +330,6 @@ static UIColor *HTPNBatteryColor(void) {
         NSMutableArray *arr = [NSMutableArray array];
         for (int i = 0; i < 3; i++) {
             UILabel *l = [UILabel new];
-            l.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightBold];
             l.textAlignment = NSTextAlignmentCenter;
             l.layer.masksToBounds = YES;
             [self addSubview:l];
@@ -337,8 +352,10 @@ static UIColor *HTPNBatteryColor(void) {
         components:NSCalendarUnitDay | NSCalendarUnitMonth | NSCalendarUnitYear fromDate:[NSDate date]];
     int ld = 0, lm = 0;
     htpn_lunar((int)c.day, (int)c.month, (int)c.year, 7.0, &ld, &lm);
-    NSString *third = gS[S_SPDPOS] == 2 ? HTPNSpeedText()
-                    : (INFO_VALID ? [NSString stringWithFormat:@"%u", INFO_STORAGE] : @"--");
+    NSString *third;
+    if (gS[S_SPDPOS] == 2) third = HTPNSpeedText();
+    else if (INFO_VALID) third = [NSString stringWithFormat:@"%u%@", INFO_STORAGE, gS[S_STORAGEGB] ? @"GB" : @""];
+    else third = @"--";
     return @[[NSString stringWithFormat:@"+%02ld/%02ld", (long)c.day, (long)c.month],
              [NSString stringWithFormat:@"-%02d/%02d", ld, lm],
              third];
@@ -346,22 +363,33 @@ static UIColor *HTPNBatteryColor(void) {
 
 - (void)refresh {
     NSArray<NSString *> *texts = [self texts];
+    CGFloat fs = HTPNClamp(gS[S_FONTSIZE], 7, 16);
+    CGFloat h = HTPNClamp(gS[S_HEIGHT], 10, 24);
+    CGFloat pad = HTPNClamp(gS[S_PADX], 0, 12);
+    CGFloat gap = HTPNClamp(gS[S_GAP], 0, 10);
+    CGFloat bw = HTPNClamp(gS[S_BORDERW], 0, 3);
+    CGFloat radius = MIN(h / 2, (CGFloat)gS[S_RADIUS]);
+    UIFont *font = HTPNFont(gS[S_PILLFONT], fs, UIFontWeightBold);
     UIColor *textColor = HTPNColor(gS[S_TEXT]);
-    CGFloat radius = MIN(7, gS[S_RADIUS]);
+    CGColorRef border = HTPNColor(gS[S_BORDERC]).CGColor;
     int base = self.rightSide ? S_PILL3 : S_PILL0;
     CGFloat x = 0;
     for (NSUInteger i = 0; i < self.pills.count; i++) {
         UILabel *l = self.pills[i];
         l.text = texts[i];
+        l.font = font;
         l.textColor = textColor;
         l.backgroundColor = HTPNColor(gS[base + i]);
         l.layer.cornerRadius = radius;
-        CGFloat w = ceil([texts[i] sizeWithAttributes:@{NSFontAttributeName: l.font}].width) + 8;
-        l.frame = CGRectMake(x, 0, w, 14);
-        x += w + 3;
+        l.layer.borderWidth = bw;
+        l.layer.borderColor = border;
+        CGFloat w = ceil([texts[i] sizeWithAttributes:@{NSFontAttributeName: font}].width) + pad * 2;
+        l.frame = CGRectMake(x, 0, w, h);
+        x += w + gap;
     }
+    self.pillHeight = h;
     CGRect f = self.frame;
-    f.size = CGSizeMake(MAX(0, x - 3), 14);
+    f.size = CGSizeMake(MAX(0, x - gap), h);
     self.frame = f;
     [self place];
 }
@@ -373,11 +401,196 @@ static UIColor *HTPNBatteryColor(void) {
     self.hidden = !ON || b.size.height < 44;
     if (self.hidden) return;
     CGFloat w = self.frame.size.width;
-    CGFloat x = self.rightSide ? b.size.width - 22 - w : 22;
-    self.frame = CGRectMake(x, b.size.height - 15, w, 14);
+    CGFloat h = self.pillHeight > 0 ? self.pillHeight : 14;
+    CGFloat margin = HTPNClamp(gS[S_MARGIN], 0, 60);
+    CGFloat x = self.rightSide ? b.size.width - margin - w : margin;
+    CGFloat y = b.size.height - h - 1 + HTPNOff(self.rightSide ? S_OFF_RIGHT : S_OFF_LEFT);
+    self.frame = CGRectMake(x, y, w, h);
 }
 
 @end
+
+#pragma mark - Icon pin tu ve
+
+// style: 2 ngang vien, 3 ngang % trong, 4 doc vien, 5 doc manh, 6 vong tron
+@interface HTPNBatteryGlyph : UIView
+@property (nonatomic, assign) NSInteger style;
+@property (nonatomic, assign) CGFloat level;
+@property (nonatomic, strong) UIColor *color;
+@property (nonatomic, strong) UIColor *textColor;
+@property (nonatomic, strong) UIFont *font;
++ (CGSize)sizeForStyle:(NSInteger)style;
+@end
+
+@implementation HTPNBatteryGlyph
+
++ (CGSize)sizeForStyle:(NSInteger)style {
+    switch (style) {
+        case 2: return CGSizeMake(25, 12);
+        case 3: return CGSizeMake(31, 14);
+        case 4: return CGSizeMake(9, 15);
+        case 5: return CGSizeMake(6, 15);
+        case 6: return CGSizeMake(17, 17);
+        default: return CGSizeZero;
+    }
+}
+
+- (instancetype)initWithFrame:(CGRect)f {
+    if ((self = [super initWithFrame:f])) {
+        self.opaque = NO;
+        self.backgroundColor = UIColor.clearColor;
+        self.userInteractionEnabled = NO;
+        self.contentMode = UIViewContentModeRedraw;
+    }
+    return self;
+}
+
+- (void)drawText:(NSString *)t inRect:(CGRect)r size:(CGFloat)size {
+    UIFont *f = [self.font fontWithSize:size] ?: [UIFont boldSystemFontOfSize:size];
+    NSDictionary *a = @{NSFontAttributeName: f, NSForegroundColorAttributeName: self.textColor ?: UIColor.whiteColor};
+    CGSize s = [t sizeWithAttributes:a];
+    [t drawAtPoint:CGPointMake(CGRectGetMidX(r) - s.width / 2, CGRectGetMidY(r) - s.height / 2) withAttributes:a];
+}
+
+- (void)drawRect:(CGRect)rect {
+    UIColor *c = self.color ?: UIColor.whiteColor;
+    UIColor *dim = [c colorWithAlphaComponent:0.45];
+    CGFloat lv = MAX(0, MIN(1, self.level));
+    CGRect b = self.bounds;
+    CGFloat w = b.size.width, h = b.size.height;
+    NSString *pct = [NSString stringWithFormat:@"%d", (int)lround(lv * 100)];
+
+    if (self.style == 2 || self.style == 3) {
+        CGRect body = CGRectMake(0.5, 0.5, w - 3.5, h - 1);
+        CGRect pin = CGRectMake(w - 2.5, h / 2 - 2, 2, 4);
+        [dim setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:pin cornerRadius:1] fill];
+        if (self.style == 2) {
+            UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:3];
+            p.lineWidth = 1;
+            [dim setStroke];
+            [p stroke];
+            CGRect in = CGRectInset(body, 2, 2);
+            in.size.width *= lv;
+            [c setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:1.5] fill];
+        } else {
+            [dim setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:body cornerRadius:4] fill];
+            CGRect in = body;
+            in.size.width *= lv;
+            [c setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:4] fill];
+            [self drawText:pct inRect:body size:h - 4];
+        }
+    } else if (self.style == 4 || self.style == 5) {
+        CGRect pin = CGRectMake(w * 0.25, 0, w * 0.5, 1.5);
+        CGRect body = CGRectMake(0.5, 2, w - 1, h - 2.5);
+        [dim setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:pin cornerRadius:0.75] fill];
+        UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:self.style == 4 ? 2 : 1.5];
+        p.lineWidth = 1;
+        [dim setStroke];
+        [p stroke];
+        CGRect in = CGRectInset(body, self.style == 4 ? 1.5 : 1, 1.5);
+        CGFloat fh = in.size.height * lv;
+        in.origin.y += in.size.height - fh;
+        in.size.height = fh;
+        [c setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:in cornerRadius:1] fill];
+    } else if (self.style == 6) {
+        CGPoint ctr = CGPointMake(w / 2, h / 2);
+        CGFloat r = MIN(w, h) / 2 - 1.5;
+        UIBezierPath *track = [UIBezierPath bezierPathWithArcCenter:ctr radius:r startAngle:0 endAngle:2 * M_PI clockwise:YES];
+        track.lineWidth = 2;
+        [dim setStroke];
+        [track stroke];
+        if (lv > 0) {
+            UIBezierPath *arc = [UIBezierPath bezierPathWithArcCenter:ctr radius:r startAngle:-M_PI_2 endAngle:-M_PI_2 + 2 * M_PI * lv clockwise:YES];
+            arc.lineWidth = 2;
+            arc.lineCapStyle = kCGLineCapRound;
+            [c setStroke];
+            [arc stroke];
+        }
+        [self drawText:pct inRect:b size:lv >= 1 ? 6 : 7];
+    }
+}
+
+@end
+
+#pragma mark - Icon trang thai
+
+static UIImage *HTPNBluetoothImage(CGFloat h) {
+    CGFloat w = h * 0.62;
+    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(w, h)];
+    UIImage *img = [r imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        CGFloat lw = MAX(1, h * 0.12);
+        UIBezierPath *p = [UIBezierPath bezierPath];
+        p.lineWidth = lw;
+        p.lineCapStyle = kCGLineCapRound;
+        p.lineJoinStyle = kCGLineJoinRound;
+        CGFloat x0 = lw, x1 = w - lw, xm = w / 2;
+        [p moveToPoint:CGPointMake(x0, h * 0.28)];
+        [p addLineToPoint:CGPointMake(x1, h * 0.70)];
+        [p addLineToPoint:CGPointMake(xm, h - lw)];
+        [p addLineToPoint:CGPointMake(xm, lw)];
+        [p addLineToPoint:CGPointMake(x1, h * 0.30)];
+        [p addLineToPoint:CGPointMake(x0, h * 0.72)];
+        [UIColor.blackColor setStroke];
+        [p stroke];
+    }];
+    return [img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
+
+static UIImage *HTPNIconImage(int bit, CGFloat size) {
+    if (bit == 1) return HTPNBluetoothImage(size);
+    static NSArray *names = nil;
+    if (!names) names = @[@"lock.rotation", @"", @"location.fill", @"alarm.fill", @"moon.fill", @"airplane", @"lock.shield.fill", @"bolt.fill"];
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:size weight:UIImageSymbolWeightSemibold];
+    UIImage *img = [UIImage systemImageNamed:names[bit] withConfiguration:cfg];
+    return [img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
+
+static void HTPNUpdateIcons(UIView *sb) {
+    UIView *box = objc_getAssociatedObject(sb, &kIconsKey);
+    if (!box) {
+        box = [UIView new];
+        box.userInteractionEnabled = NO;
+        [sb addSubview:box];
+        objc_setAssociatedObject(sb, &kIconsKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    BOOL show = ON && gS[S_ICONS_ON] && sb.bounds.size.height >= 44;
+    box.hidden = !show;
+    if (!show) return;
+
+    CGFloat size = HTPNClamp(gS[S_ICONSIZE], 6, 16);
+    uint64_t mask = 0;
+    for (int bit = 0; bit < 8; bit++)
+        if (((gS[S_ICONSTATE] >> bit) & 1) && gS[S_IC_ROT + bit]) mask |= 1ULL << bit;
+    NSString *sig = [NSString stringWithFormat:@"%llx-%llx-%g", mask, gS[S_ICONCOLOR], size];
+    if (![objc_getAssociatedObject(sb, &kIconsSigKey) isEqual:sig]) {
+        objc_setAssociatedObject(sb, &kIconsSigKey, sig, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        for (UIView *v in box.subviews.copy) [v removeFromSuperview];
+        UIColor *col = HTPNColor(gS[S_ICONCOLOR]);
+        CGFloat x = 0, h = size + 1;
+        for (int bit = 0; bit < 8; bit++) {
+            if (!((mask >> bit) & 1)) continue;
+            UIImage *img = HTPNIconImage(bit, size);
+            if (!img) continue;
+            UIImageView *iv = [[UIImageView alloc] initWithImage:img];
+            iv.tintColor = col;
+            iv.contentMode = UIViewContentModeScaleAspectFit;
+            CGFloat w = img.size.height > 0 ? img.size.width * h / img.size.height : h;
+            iv.frame = CGRectMake(x, 0, w, h);
+            [box addSubview:iv];
+            x += w + 3;
+        }
+        box.bounds = CGRectMake(0, 0, MAX(0, x - 3), h);
+    }
+    CGSize s = box.bounds.size;
+    CGFloat margin = HTPNClamp(gS[S_MARGIN], 0, 60);
+    box.frame = CGRectMake(sb.bounds.size.width - margin - s.width, 2 + HTPNOff(S_OFF_ICONS), s.width, s.height);
+}
 
 #pragma mark - Ap dung vao status bar
 
@@ -395,13 +608,17 @@ static UILabel *HTPNAssocLabel(UIView *sb, void *key) {
 static void HTPNStyleBattery(UIView *bv) {
     if (!bv || !HTPNInStatusBar(bv)) return;
     if (!ON) { bv.layer.opacity = 1; return; }
-    if (gS[S_BATMODE] == 0) { bv.layer.opacity = 0; return; }   // an icon, dung chu %
+    if (gS[S_BATMODE] != 1) {                     // moi kieu tru "icon iOS" deu an icon goc
+        if (bv.layer.opacity != 0) bv.layer.opacity = 0;
+        return;
+    }
     bv.layer.opacity = 1;
     UIColor *c = HTPNBatteryColor();
-    HTPNSetBoolProp(bv, @"showsPercentage", YES);               // % nam trong icon (iOS 16)
+    HTPNSetBoolProp(bv, @"showsPercentage", YES);
     HTPNSetColorProp(bv, @"fillColor", c);
     HTPNSetColorProp(bv, @"bodyColor", [c colorWithAlphaComponent:0.4]);
     HTPNSetColorProp(bv, @"pinColor", [c colorWithAlphaComponent:0.4]);
+    HTPNShiftY(bv, HTPNOff(S_OFF_BATT));
 }
 
 static void HTPNWalk(UIView *root) {
@@ -413,9 +630,20 @@ static void HTPNWalk(UIView *root) {
             UIColor *c = HTPNColor(gS[S_SIGNAL]);
             HTPNSetColorProp(v, @"activeColor", c);
             HTPNSetColorProp(v, @"inactiveColor", [c colorWithAlphaComponent:0.3]);
-        } else if (strCls && [v isKindOfClass:strCls] && HTPNIsNetType(((UILabel *)v).text)) {
-            UIColor *c = HTPNColor(gS[S_NET]);
-            if (![((UILabel *)v).textColor isEqual:c]) ((UILabel *)v).textColor = c;
+            HTPNShiftY(v, HTPNOff(S_OFF_SIGNAL));
+        } else if (strCls && [v isKindOfClass:strCls]) {
+            UILabel *l = (UILabel *)v;
+            if (HTPNIsNetType(l.text)) {
+                UIColor *c = HTPNColor(gS[S_NET]);
+                if (![l.textColor isEqual:c]) l.textColor = c;
+                HTPNShiftY(v, HTPNOff(S_OFF_SIGNAL));
+            } else if (objc_getAssociatedObject(v, &kTimeKey)) {
+                HTPNShiftY(v, HTPNOff(S_OFF_TIME));
+                if (gS[S_TIMEFONT]) {
+                    UIFont *t = HTPNFont(gS[S_TIMEFONT], l.font.pointSize, UIFontWeightSemibold);
+                    if (![l.font.fontName isEqual:t.fontName]) l.font = t;
+                }
+            }
         }
         HTPNWalk(v);
     }
@@ -426,28 +654,67 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
     BOOL show = ON && gS[S_SPDPOS] == 1 && sb.bounds.size.height >= 44;
     l.hidden = !show;
     if (!show) return;
-    l.font = [UIFont monospacedDigitSystemFontOfSize:10 weight:UIFontWeightBold];
+    l.font = HTPNFont(gS[S_PILLFONT], MAX(8, HTPNClamp(gS[S_FONTSIZE], 7, 16) - 1), UIFontWeightBold);
     l.textColor = HTPNColor(gS[S_SPDCOLOR]);
     l.text = HTPNSpeedText();
     [l sizeToFit];
-    CGRect f = l.frame;
-    f.origin = CGPointMake(28, 1);
-    l.frame = f;
+    CGSize s = l.bounds.size;
+    // Dat chinh giua phia tren gio de khong bi goc man hinh cat
+    UIView *tv = HTPNFindTime(sb);
+    CGFloat cx = 60, top = 14;
+    if (tv) {
+        CGRect r = [tv.superview convertRect:tv.frame toView:sb];
+        cx = CGRectGetMidX(r);
+        top = CGRectGetMinY(r);
+    }
+    CGFloat y = MAX(0, top - s.height + 1) + HTPNOff(S_OFF_SPEED);
+    l.frame = CGRectMake(MAX(4, cx - s.width / 2), y, s.width, s.height);
 }
 
-static void HTPNUpdatePct(UIView *sb) {
+static void HTPNUpdateBattery(UIView *sb) {
     UILabel *l = HTPNAssocLabel(sb, &kPctKey);
+    HTPNBatteryGlyph *g = objc_getAssociatedObject(sb, &kGlyphKey);
+    if (!g) {
+        g = [[HTPNBatteryGlyph alloc] initWithFrame:CGRectZero];
+        [sb addSubview:g];
+        objc_setAssociatedObject(sb, &kGlyphKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     UIView *bv = HTPNFind(sb, objc_getClass("_UIBatteryView"));
+    HTPNStyleBattery(bv);
     float lv = UIDevice.currentDevice.batteryLevel;
-    if (!ON || gS[S_BATMODE] != 0 || !bv || bv.hidden || lv < 0) { l.hidden = YES; return; }
+    NSInteger mode = (NSInteger)gS[S_BATMODE];
+    if (!ON || mode == 1 || !bv || lv < 0) { l.hidden = YES; g.hidden = YES; return; }
+
+    UIColor *c = HTPNBatteryColor();
+    BOOL charging = UIDevice.currentDevice.batteryState == UIDeviceBatteryStateCharging;
+    CGRect r = [bv.superview convertRect:bv.frame toView:sb];
+    CGFloat right = CGRectGetMaxX(r), midY = CGRectGetMidY(r) + HTPNOff(S_OFF_BATT);
+
+    BOOL hasGlyph = mode >= 2 && mode <= 6;
+    BOOL textInside = mode == 3 || mode == 6;
+    if (hasGlyph) {
+        CGSize gs = [HTPNBatteryGlyph sizeForStyle:mode];
+        g.hidden = NO;
+        g.style = mode;
+        g.level = lv;
+        g.color = c;
+        g.textColor = mode == 6 ? c : HTPNColor(gS[S_TEXT]);
+        g.font = HTPNFont(gS[S_PILLFONT], 9, UIFontWeightBold);
+        g.frame = CGRectMake(right - gs.width, midY - gs.height / 2, gs.width, gs.height);
+        [g setNeedsDisplay];
+        right -= gs.width + 3;
+    } else {
+        g.hidden = YES;
+    }
+
+    if (textInside && !charging) { l.hidden = YES; return; }
     l.hidden = NO;
-    l.font = [UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightSemibold];
-    l.textColor = HTPNBatteryColor();
-    l.text = [NSString stringWithFormat:@"%d%%", (int)lroundf(lv * 100)];
+    l.font = HTPNFont(gS[S_PILLFONT], 13, UIFontWeightSemibold);
+    l.textColor = c;
+    l.text = textInside ? @"⚡" : [NSString stringWithFormat:@"%@%d%%", charging ? @"⚡" : @"", (int)lroundf(lv * 100)];
     [l sizeToFit];
-    CGRect r = [bv convertRect:bv.bounds toView:sb];
     CGSize s = l.bounds.size;
-    l.frame = CGRectMake(CGRectGetMaxX(r) - s.width, CGRectGetMidY(r) - s.height / 2, s.width, s.height);
+    l.frame = CGRectMake(right - s.width, midY - s.height / 2, s.width, s.height);
 }
 
 static void HTPNRefreshAll(void);
@@ -461,6 +728,8 @@ static void HTPNLayoutStatusBar(UIView *sb) {
                     usingBlock:^(NSNotification *n) { HTPNRefreshAll(); }];
         [nc addObserverForName:UIDeviceBatteryStateDidChangeNotification object:nil queue:NSOperationQueue.mainQueue
                     usingBlock:^(NSNotification *n) { HTPNRefreshAll(); }];
+        // Muc pin co the chua co ngay khi vua bat theo doi
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ HTPNRefreshAll(); });
     });
 
     [gStatusBars addObject:sb];
@@ -478,17 +747,15 @@ static void HTPNLayoutStatusBar(UIView *sb) {
     }
     [left place];
     [right place];
-    HTPNUpdateSpeedLabel(sb);
-    HTPNUpdatePct(sb);
     if (ON) HTPNWalk(sb);
+    HTPNUpdateSpeedLabel(sb);
+    HTPNUpdateBattery(sb);
+    HTPNUpdateIcons(sb);
 }
 
 static void HTPNRefreshAll(void) {
     for (HTPNBarView *v in gBars.allObjects) [v refresh];
-    for (UIView *sb in gStatusBars.allObjects) {
-        HTPNStyleBattery(HTPNFind(sb, objc_getClass("_UIBatteryView")));
-        HTPNLayoutStatusBar(sb);
-    }
+    for (UIView *sb in gStatusBars.allObjects) HTPNLayoutStatusBar(sb);
 }
 
 static void HTPNRefreshSpeed(void) {
@@ -512,22 +779,28 @@ static void HTPNRefreshSpeed(void) {
 %hook _UIStatusBarStringView
 - (void)setText:(NSString *)text {
     BOOL isTime = HTPNIsTime(text);
+    if (isTime) objc_setAssociatedObject(self, &kTimeKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (ON && gS[S_WEEKDAY] && isTime) text = [NSString stringWithFormat:@"%@ %@", HTPNWeekday(), text];
     %orig(text);
     if (isTime) {
-        // Qua ngay moi -> cap nhat o ngay duong/am
         static NSInteger lastDay = -1;
         NSInteger day = [[NSCalendar currentCalendar] component:NSCalendarUnitDay fromDate:[NSDate date]];
         if (day != lastDay) {
             lastDay = day;
             for (HTPNBarView *v in gBars.allObjects) if (!v.rightSide) [v refresh];
         }
+        if (ON && gS[S_TIMEFONT]) [self setFont:[self font]];
     }
     if (ON && HTPNIsNetType(text)) [self setTextColor:[self textColor]];
 }
 - (void)setTextColor:(UIColor *)c {
     if (ON && HTPNIsNetType([self text])) c = HTPNColor(gS[S_NET]);
     %orig(c);
+}
+- (void)setFont:(UIFont *)f {
+    if (ON && gS[S_TIMEFONT] && f && objc_getAssociatedObject(self, &kTimeKey))
+        f = HTPNFont(gS[S_TIMEFONT], f.pointSize, UIFontWeightSemibold);
+    %orig(f);
 }
 %end
 %end
@@ -551,6 +824,10 @@ static void HTPNRefreshSpeed(void) {
     %orig;
     HTPNStyleBattery((UIView *)self);
 }
+- (void)didMoveToWindow {
+    %orig;
+    HTPNStyleBattery((UIView *)self);
+}
 %end
 %end
 
@@ -560,23 +837,19 @@ static void HTPNRefreshSpeed(void) {
         gBars = [NSHashTable weakObjectsHashTable];
         gStatusBars = [NSHashTable weakObjectsHashTable];
 
-        HTPNRegisterTokens();
         if (gIsSB) HTPNPublishPrefs();
         HTPNReadAll();
 
         int t1 = 0, t2 = 0;
-        notify_register_dispatch(kNotifyUpdate, &t1, dispatch_get_main_queue(), ^(int t) {
+        notify_register_dispatch(kHTPNNotifyUpdate, &t1, dispatch_get_main_queue(), ^(int t) {
             HTPNReadAll();
             HTPNRefreshAll();
         });
-        notify_register_dispatch(kNotifySpeed, &t2, dispatch_get_main_queue(), ^(int t) {
-            uint64_t v = 0;
-            if (gTok[S_SPEED] >= 0) notify_get_state(gTok[S_SPEED], &v);
-            gS[S_SPEED] = v & ~kFlag;
+        notify_register_dispatch(kHTPNNotifySpeed, &t2, dispatch_get_main_queue(), ^(int t) {
+            gS[S_SPEED] = HTPNGetState(S_SPEED);
             HTPNRefreshSpeed();
         });
 
-        // Chi hook class nao ton tai -> tranh safe mode
         if (objc_getClass("_UIStatusBar")) %init(StatusBarGroup);
         if (objc_getClass("_UIStatusBarStringView")) %init(StringGroup);
         if (objc_getClass("_UIStatusBarSignalView")) %init(SignalGroup);
@@ -584,11 +857,11 @@ static void HTPNRefreshSpeed(void) {
 
         if (gIsSB) {
             int t3 = 0, t4 = 0;
-            notify_register_dispatch(kNotifyPrefs, &t3, dispatch_get_main_queue(), ^(int t) {
-                HTPNPublishPrefs();
+            // Trang Cai dat da tu day cai dat sang -> SpringBoard chi can doc lai va bat/tat timer
+            notify_register_dispatch(kHTPNNotifyPrefs, &t3, dispatch_get_main_queue(), ^(int t) {
+                HTPNReadAll();
                 if (!gScreenOff) HTPNStartTimers();
             });
-            // Tat man hinh -> dung moi timer; bat lai -> cap nhat ngay
             notify_register_dispatch("com.apple.springboard.hasBlankedScreen", &t4, dispatch_get_main_queue(), ^(int t) {
                 uint64_t s = 0;
                 notify_get_state(t, &s);
