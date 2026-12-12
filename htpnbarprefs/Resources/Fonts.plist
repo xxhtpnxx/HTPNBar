@@ -8,9 +8,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Áp dụng cho các ô, chữ tốc độ mạng và % pin.</string>
+			<string>Áp dụng cho các ô, chữ tốc độ mạng và % pin. Phông nào không có đủ độ đậm sẽ lấy mức gần nhất.</string>
 			<key>label</key>
-			<string>Ô thông tin</string>
+			<string>1. Ô thông tin</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -22,7 +22,7 @@
 			<key>key</key>
 			<string>pillFont</string>
 			<key>label</key>
-			<string>Phông các ô</string>
+			<string>1.1 Phông các ô</string>
 			<key>validTitles</key>
 			<array>
 				<string>Hệ thống</string>
@@ -35,6 +35,21 @@
 				<string>Menlo</string>
 				<string>Georgia</string>
 				<string>Marker Felt</string>
+				<string>Helvetica Neue</string>
+				<string>Arial Rounded</string>
+				<string>Gill Sans</string>
+				<string>Optima</string>
+				<string>Didot</string>
+				<string>Baskerville</string>
+				<string>Noteworthy</string>
+				<string>Copperplate</string>
+				<string>American Typewriter</string>
+				<string>Courier New</string>
+				<string>Trebuchet</string>
+				<string>Verdana</string>
+				<string>Snell Roundhand (viết tay)</string>
+				<string>Bradley Hand (viết tay)</string>
+				<string>Rockwell</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -48,15 +63,66 @@
 				<integer>7</integer>
 				<integer>8</integer>
 				<integer>9</integer>
+				<integer>10</integer>
+				<integer>11</integer>
+				<integer>12</integer>
+				<integer>13</integer>
+				<integer>14</integer>
+				<integer>15</integer>
+				<integer>16</integer>
+				<integer>17</integer>
+				<integer>18</integer>
+				<integer>19</integer>
+				<integer>20</integer>
+				<integer>21</integer>
+				<integer>22</integer>
+				<integer>23</integer>
+				<integer>24</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>6</integer>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>pillWeight</string>
+			<key>label</key>
+			<string>1.2 Độ đậm các ô</string>
+			<key>validTitles</key>
+			<array>
+				<string>Rất mảnh</string>
+				<string>Mảnh</string>
+				<string>Nhạt</string>
+				<string>Thường</string>
+				<string>Vừa</string>
+				<string>Đậm vừa</string>
+				<string>Đậm</string>
+				<string>Rất đậm</string>
+				<string>Đen (đậm nhất)</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+				<integer>8</integer>
 			</array>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Áp dụng cho giờ và thứ. Đổi về Hệ thống thì respring để trả lại phông gốc.</string>
+			<string>Áp dụng cho giờ và thứ. Đổi về Hệ thống + Đậm vừa thì respring để trả lại phông gốc.</string>
 			<key>label</key>
-			<string>Giờ</string>
+			<string>2. Giờ</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -68,7 +134,7 @@
 			<key>key</key>
 			<string>timeFont</string>
 			<key>label</key>
-			<string>Phông giờ</string>
+			<string>2.1 Phông giờ</string>
 			<key>validTitles</key>
 			<array>
 				<string>Hệ thống</string>
@@ -81,6 +147,21 @@
 				<string>Menlo</string>
 				<string>Georgia</string>
 				<string>Marker Felt</string>
+				<string>Helvetica Neue</string>
+				<string>Arial Rounded</string>
+				<string>Gill Sans</string>
+				<string>Optima</string>
+				<string>Didot</string>
+				<string>Baskerville</string>
+				<string>Noteworthy</string>
+				<string>Copperplate</string>
+				<string>American Typewriter</string>
+				<string>Courier New</string>
+				<string>Trebuchet</string>
+				<string>Verdana</string>
+				<string>Snell Roundhand (viết tay)</string>
+				<string>Bradley Hand (viết tay)</string>
+				<string>Rockwell</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -94,6 +175,57 @@
 				<integer>7</integer>
 				<integer>8</integer>
 				<integer>9</integer>
+				<integer>10</integer>
+				<integer>11</integer>
+				<integer>12</integer>
+				<integer>13</integer>
+				<integer>14</integer>
+				<integer>15</integer>
+				<integer>16</integer>
+				<integer>17</integer>
+				<integer>18</integer>
+				<integer>19</integer>
+				<integer>20</integer>
+				<integer>21</integer>
+				<integer>22</integer>
+				<integer>23</integer>
+				<integer>24</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>5</integer>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>timeWeight</string>
+			<key>label</key>
+			<string>2.2 Độ đậm giờ</string>
+			<key>validTitles</key>
+			<array>
+				<string>Rất mảnh</string>
+				<string>Mảnh</string>
+				<string>Nhạt</string>
+				<string>Thường</string>
+				<string>Vừa</string>
+				<string>Đậm vừa</string>
+				<string>Đậm</string>
+				<string>Rất đậm</string>
+				<string>Đen (đậm nhất)</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+				<integer>8</integer>
 			</array>
 		</dict>
 	</array>

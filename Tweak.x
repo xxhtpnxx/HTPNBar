@@ -61,8 +61,24 @@ static UIColor *HTPNColor(uint64_t c) {
 
 #pragma mark - Mau ket hop (gradient)
 
-static BOOL HTPNGradOn(int slot) { int i = HTPNColorIndex(slot); return i >= 0 && gS[S_GRAD0 + i]; }
-static UIColor *HTPNColorB(int slot) { int i = HTPNColorIndex(slot); return HTPNColor(i >= 0 ? gS[S_COLB0 + i] : gS[slot]); }
+static int HTPNGradCount(int slot) {
+    int i = HTPNColorIndex(slot);
+    if (i < 0) return 1;
+    return (int)MIN(3ULL, gS[S_GRAD0 + i] + 1);
+}
+static BOOL HTPNGradOn(int slot) { return HTPNGradCount(slot) >= 2; }
+static NSArray<UIColor *> *HTPNGradColors(int slot) {
+    int i = HTPNColorIndex(slot), n = HTPNGradCount(slot);
+    UIColor *a = HTPNColor(gS[slot]);
+    if (n < 2 || i < 0) return @[a, a];
+    if (n == 2) return @[a, HTPNColor(gS[S_COLB0 + i])];
+    return @[a, HTPNColor(gS[S_COLB0 + i]), HTPNColor(gS[S_COLC0 + i])];
+}
+static NSArray *HTPNCGColors(NSArray<UIColor *> *cols) {
+    NSMutableArray *m = [NSMutableArray array];
+    for (UIColor *c in cols) [m addObject:(id)c.CGColor];
+    return m;
+}
 
 static void HTPNGradPoints(CGPoint *a, CGPoint *b) {
     switch (gS[S_GRADDIR]) {
@@ -73,20 +89,18 @@ static void HTPNGradPoints(CGPoint *a, CGPoint *b) {
 }
 
 static void HTPNApplyGradLayer(CAGradientLayer *g, int slot) {
-    UIColor *a = HTPNColor(gS[slot]);
-    UIColor *b = HTPNGradOn(slot) ? HTPNColorB(slot) : a;
-    g.colors = @[(id)a.CGColor, (id)b.CGColor];
+    g.colors = HTPNCGColors(HTPNGradColors(slot));
     CGPoint p0, p1;
     HTPNGradPoints(&p0, &p1);
     g.startPoint = p0;
     g.endPoint = p1;
 }
 
-static void HTPNDrawGradient(CGContextRef ctx, UIColor *a, UIColor *b, CGRect r) {
+static void HTPNDrawGradient(CGContextRef ctx, NSArray<UIColor *> *colors, CGRect r) {
     CGPoint p0, p1;
     HTPNGradPoints(&p0, &p1);
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-    NSArray *cols = @[(id)a.CGColor, (id)b.CGColor];
+    NSArray *cols = HTPNCGColors(colors);
     CGGradientRef gr = CGGradientCreateWithColors(cs, (__bridge CFArrayRef)cols, NULL);
     CGContextDrawLinearGradient(ctx, gr,
         CGPointMake(r.origin.x + p0.x * r.size.width, r.origin.y + p0.y * r.size.height),
@@ -101,15 +115,15 @@ static NSMutableDictionary *gPaintCache = nil;
 static UIColor *HTPNPaint(int slot, CGSize size) {
     if (!HTPNGradOn(slot) || size.width < 1 || size.height < 1) return HTPNColor(gS[slot]);
     int i = HTPNColorIndex(slot);
-    NSString *key = [NSString stringWithFormat:@"%d-%.0f-%.0f-%llx-%llx-%llu", slot, size.width, size.height,
-                     gS[slot], gS[S_COLB0 + i], gS[S_GRADDIR]];
+    NSString *key = [NSString stringWithFormat:@"%d-%.0f-%.0f-%llx-%llx-%llx-%d-%llu", slot, size.width, size.height,
+                     gS[slot], gS[S_COLB0 + i], gS[S_COLC0 + i], HTPNGradCount(slot), gS[S_GRADDIR]];
     if (!gPaintCache) gPaintCache = [NSMutableDictionary dictionary];
     UIColor *c = gPaintCache[key];
     if (c) return c;
-    UIColor *a = HTPNColor(gS[slot]), *b = HTPNColorB(slot);
+    NSArray *cols = HTPNGradColors(slot);
     UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:size];
     UIImage *img = [r imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-        HTPNDrawGradient(ctx.CGContext, a, b, CGRectMake(0, 0, size.width, size.height));
+        HTPNDrawGradient(ctx.CGContext, cols, CGRectMake(0, 0, size.width, size.height));
     }];
     c = [UIColor colorWithPatternImage:img];
     if (gPaintCache.count > 200) [gPaintCache removeAllObjects];
@@ -119,26 +133,36 @@ static UIColor *HTPNPaint(int slot, CGSize size) {
 
 #pragma mark - Phong chu
 
-static UIFont *HTPNFont(uint64_t kind, CGFloat size, UIFontWeight w) {
+static UIFontWeight HTPNWeight(uint64_t idx) {
+    static const CGFloat w[9] = {-0.8, -0.6, -0.4, 0.0, 0.23, 0.3, 0.4, 0.56, 0.62};   // UltraLight .. Black
+    return w[MIN(8ULL, idx)];
+}
+
+// 25 phong; do dam chon rieng (cac phong khong co du do dam se lay muc gan nhat)
+static UIFont *HTPNFont(uint64_t kind, CGFloat size, uint64_t weightIdx) {
+    UIFontWeight w = HTPNWeight(weightIdx);
     UIFont *base = [UIFont monospacedDigitSystemFontOfSize:size weight:w];
-    BOOL bold = w >= UIFontWeightSemibold;
-    NSString *name = nil;
     switch (kind) {
+        case 0: return base;
         case 1: case 3: {
             UIFontDescriptor *d = [base.fontDescriptor fontDescriptorWithDesign:kind == 1 ? UIFontDescriptorSystemDesignRounded : UIFontDescriptorSystemDesignSerif];
             return d ? [UIFont fontWithDescriptor:d size:size] : base;
         }
         case 2: return [UIFont monospacedSystemFontOfSize:size weight:w];
-        case 4: name = bold ? @"AvenirNext-Bold" : @"AvenirNext-DemiBold"; break;
-        case 5: name = bold ? @"Futura-Bold" : @"Futura-Medium"; break;
-        case 6: name = @"ChalkboardSE-Bold"; break;
-        case 7: name = @"Menlo-Bold"; break;
-        case 8: name = @"Georgia-Bold"; break;
-        case 9: name = @"MarkerFelt-Wide"; break;
-        default: return base;
+        default: break;
     }
-    UIFont *f = [UIFont fontWithName:name size:size];
-    return f ?: base;
+    static NSArray *families = nil;
+    if (!families) families = @[@"", @"", @"", @"", @"Avenir Next", @"Futura", @"Chalkboard SE", @"Menlo", @"Georgia", @"Marker Felt",
+                                @"Helvetica Neue", @"Arial Rounded MT Bold", @"Gill Sans", @"Optima", @"Didot", @"Baskerville",
+                                @"Noteworthy", @"Copperplate", @"American Typewriter", @"Courier New", @"Trebuchet MS", @"Verdana",
+                                @"Snell Roundhand", @"Bradley Hand", @"Rockwell"];
+    if (kind >= families.count) return base;
+    UIFontDescriptor *d = [UIFontDescriptor fontDescriptorWithFontAttributes:@{
+        UIFontDescriptorFamilyAttribute: families[kind],
+        UIFontDescriptorTraitsAttribute: @{UIFontWeightTrait: @(w)}}];
+    UIFont *f = [UIFont fontWithDescriptor:d size:size];
+    if (![f.familyName isEqualToString:families[kind]]) return base;   // may khong co phong nay
+    return f;
 }
 
 #pragma mark - SpringBoard: thu thap so lieu
@@ -347,6 +371,8 @@ static UIView *HTPNFindTime(UIView *root) {
     return nil;
 }
 
+#define HTPN_TIME_CUSTOM (gS[S_TIMEFONT] != 0 || gS[S_TIMEWEIGHT] != 5)
+
 static BOOL HTPNIsTime(NSString *s) {
     if (![s isKindOfClass:NSString.class]) return NO;
     NSUInteger n = s.length;
@@ -465,7 +491,7 @@ static UIColor *HTPNBatteryColor(void) {
     CGFloat gap = HTPNClamp(gS[S_GAP], 0, 10);
     CGFloat bw = HTPNClamp(gS[S_BORDERW], 0, 3);
     CGFloat radius = MIN(h / 2, (CGFloat)gS[S_RADIUS]);
-    UIFont *font = HTPNFont(gS[S_PILLFONT], fs, UIFontWeightBold);
+    UIFont *font = HTPNFont(gS[S_PILLFONT], fs, gS[S_PILLWEIGHT]);
     CGColorRef border = HTPNColor(gS[S_BORDERC]).CGColor;
     int base = self.rightSide ? S_PILL3 : S_PILL0;
     CGFloat x = 0;
@@ -514,7 +540,7 @@ static UIColor *HTPNBatteryColor(void) {
 @property (nonatomic, assign) NSInteger style;
 @property (nonatomic, assign) CGFloat level;
 @property (nonatomic, strong) UIColor *color;
-@property (nonatomic, strong) UIColor *color2;
+@property (nonatomic, strong) NSArray<UIColor *> *gradColors;
 @property (nonatomic, assign) BOOL grad;
 @property (nonatomic, strong) UIColor *textColor;
 @property (nonatomic, strong) UIFont *font;
@@ -545,7 +571,7 @@ static UIColor *HTPNBatteryColor(void) {
 }
 
 - (void)drawText:(NSString *)t inRect:(CGRect)r size:(CGFloat)size {
-    UIFont *f = [self.font fontWithSize:size] ?: [UIFont boldSystemFontOfSize:size];
+    UIFont *f = self.font ? [self.font fontWithSize:size] : [UIFont boldSystemFontOfSize:size];
     NSDictionary *a = @{NSFontAttributeName: f, NSForegroundColorAttributeName: self.textColor ?: UIColor.whiteColor};
     CGSize s = [t sizeWithAttributes:a];
     [t drawAtPoint:CGPointMake(CGRectGetMidX(r) - s.width / 2, CGRectGetMidY(r) - s.height / 2) withAttributes:a];
@@ -554,7 +580,7 @@ static UIColor *HTPNBatteryColor(void) {
 // To mau hinh: mau don, hoac 2 mau ket hop cat theo hinh
 - (void)paint:(UIBezierPath *)p stroke:(BOOL)stroke {
     UIColor *c = self.color ?: UIColor.whiteColor;
-    if (!self.grad || !self.color2) {
+    if (!self.grad || self.gradColors.count < 2) {
         if (stroke) { [c setStroke]; [p stroke]; } else { [c setFill]; [p fill]; }
         return;
     }
@@ -569,7 +595,7 @@ static UIColor *HTPNBatteryColor(void) {
     } else {
         [p addClip];
     }
-    HTPNDrawGradient(ctx, c, self.color2, self.bounds);
+    HTPNDrawGradient(ctx, self.gradColors, self.bounds);
     CGContextRestoreGState(ctx);
 }
 
@@ -690,8 +716,8 @@ static void HTPNUpdateIcons(UIView *sb) {
     uint64_t mask = 0;
     for (int bit = 0; bit < 8; bit++)
         if (((gS[S_ICONSTATE] >> bit) & 1) && gS[S_IC_ROT + bit]) mask |= 1ULL << bit;
-    NSString *sig = [NSString stringWithFormat:@"%llx-%llx-%llx-%llu-%llu-%g", mask, gS[S_ICONCOLOR], gS[S_COLB11],
-                     gS[S_GRAD11], gS[S_GRADDIR], size];
+    NSString *sig = [NSString stringWithFormat:@"%llx-%llx-%llx-%llx-%llu-%llu-%g", mask, gS[S_ICONCOLOR], gS[S_COLB11],
+                     gS[S_COLC11], gS[S_GRAD11], gS[S_GRADDIR], size];
     if (![objc_getAssociatedObject(sb, &kIconsSigKey) isEqual:sig]) {
         objc_setAssociatedObject(sb, &kIconsSigKey, sig, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         for (UIView *v in box.subviews.copy) [v removeFromSuperview];
@@ -772,8 +798,8 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr) {
                 HTPNShift(v, -dx, HTPNOffK(scr, OFF_SIGNAL));
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
                 HTPNShift(v, 0, HTPNOffK(scr, OFF_TIME));
-                if (gS[S_TIMEFONT]) {
-                    UIFont *t = HTPNFont(gS[S_TIMEFONT], l.font.pointSize, UIFontWeightSemibold);
+                if (HTPN_TIME_CUSTOM) {
+                    UIFont *t = HTPNFont(gS[S_TIMEFONT], l.font.pointSize, gS[S_TIMEWEIGHT]);
                     if (![l.font.fontName isEqual:t.fontName]) l.font = t;
                 }
             }
@@ -787,7 +813,7 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
     BOOL show = ON && gS[S_SPDPOS] == 1 && sb.bounds.size.height >= 44;
     l.hidden = !show;
     if (!show) return;
-    l.font = HTPNFont(gS[S_PILLFONT], MAX(8, HTPNClamp(gS[S_FONTSIZE], 7, 16) - 1), UIFontWeightBold);
+    l.font = HTPNFont(gS[S_PILLFONT], MAX(8, HTPNClamp(gS[S_FONTSIZE], 7, 16) - 1), gS[S_PILLWEIGHT]);
     l.text = HTPNSpeedText();
     [l sizeToFit];
     CGSize s = l.bounds.size;
@@ -833,10 +859,10 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
         g.style = mode;
         g.level = lv;
         g.color = c;
-        g.color2 = HTPNColorB(S_BATTERY);
+        g.gradColors = HTPNGradColors(S_BATTERY);
         g.grad = !autoColor && HTPNGradOn(S_BATTERY);
         g.textColor = mode == 6 ? c : HTPNColor(gS[S_TEXT]);
-        g.font = HTPNFont(gS[S_PILLFONT], 9, UIFontWeightBold);
+        g.font = HTPNFont(gS[S_PILLFONT], 9, gS[S_PILLWEIGHT]);
         g.frame = CGRectMake(right - gs.width, midY - gs.height / 2, gs.width, gs.height);
         [g setNeedsDisplay];
         right -= gs.width + 3;
@@ -849,7 +875,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
         l.hidden = YES;
     } else {
         l.hidden = NO;
-        l.font = HTPNFont(gS[S_PILLFONT], 13, UIFontWeightSemibold);
+        l.font = HTPNFont(gS[S_PILLFONT], 13, gS[S_PILLWEIGHT]);
         l.text = textInside ? @"\u26A1" : [NSString stringWithFormat:@"%@%d%%", charging ? @"\u26A1" : @"", (int)lroundf(lv * 100)];
         [l sizeToFit];
         CGSize s = l.bounds.size;
@@ -934,7 +960,7 @@ static void HTPNRefreshSpeed(void) {
             lastDay = day;
             for (HTPNBarView *v in gBars.allObjects) if (!v.rightSide) [v refresh];
         }
-        if (ON && gS[S_TIMEFONT]) [self setFont:[self font]];
+        if (ON && HTPN_TIME_CUSTOM) [self setFont:[self font]];
     }
     if (ON && HTPNIsNetType(text)) [self setTextColor:[self textColor]];
 }
@@ -943,8 +969,8 @@ static void HTPNRefreshSpeed(void) {
     %orig(c);
 }
 - (void)setFont:(UIFont *)f {
-    if (ON && gS[S_TIMEFONT] && f && objc_getAssociatedObject(self, &kTimeKey))
-        f = HTPNFont(gS[S_TIMEFONT], f.pointSize, UIFontWeightSemibold);
+    if (ON && HTPN_TIME_CUSTOM && f && objc_getAssociatedObject(self, &kTimeKey))
+        f = HTPNFont(gS[S_TIMEFONT], f.pointSize, gS[S_TIMEWEIGHT]);
     %orig(f);
 }
 %end

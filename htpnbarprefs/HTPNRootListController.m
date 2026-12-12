@@ -7,6 +7,11 @@
 
 #pragma mark - Tien ich
 
+static NSArray *HTPNGradKeys(void) {
+    return @[@"pill0", @"pill1", @"pill2", @"pill3", @"pill4", @"pill5",
+             @"textColor", @"signalColor", @"netColor", @"batteryColor", @"speedColor", @"iconColor"];
+}
+
 static NSDictionary *HTPNDefaultColors(void) {
     return @{@"textColor": @"#FFFFFF", @"borderColor": @"#FFFFFF",
              @"pill0": @"#1D9E75", @"pill1": @"#E24B4A", @"pill2": @"#1D9E75",
@@ -36,43 +41,37 @@ static NSDictionary *HTPNThemes(void) {
     };
 }
 
-static NSArray *HTPNGradKeys(void) {
-    return @[@"pill0", @"pill1", @"pill2", @"pill3", @"pill4", @"pill5",
-             @"textColor", @"signalColor", @"netColor", @"batteryColor", @"speedColor", @"iconColor"];
-}
-
-// Bo mau ket hop co san: moi muc la {mau chinh, mau thu hai}
+// Bo mau ket hop: moi cho la 2 hoac 3 mau
 static NSDictionary *HTPNGradThemes(void) {
-    NSDictionary *(^make)(NSArray *, NSString *) = ^NSDictionary *(NSArray *pairs, NSString *text) {
+    NSDictionary *(^make)(NSArray *, NSString *) = ^NSDictionary *(NSArray *sets, NSString *text) {
         NSMutableDictionary *d = [NSMutableDictionary dictionary];
         NSArray *keys = HTPNGradKeys();
-        for (NSUInteger i = 0; i < keys.count && i < pairs.count; i++) {
-            d[keys[i]] = pairs[i][0];
-            d[[keys[i] stringByAppendingString:@"B"]] = pairs[i][1];
-            d[[keys[i] stringByAppendingString:@"G"]] = @YES;
+        for (NSUInteger i = 0; i < keys.count && i < sets.count; i++) {
+            NSArray *c = sets[i];
+            d[keys[i]] = c[0];
+            d[[keys[i] stringByAppendingString:@"B"]] = c[1];
+            if (c.count > 2) d[[keys[i] stringByAppendingString:@"C"]] = c[2];
+            d[[keys[i] stringByAppendingString:@"G"]] = @(c.count - 1);
         }
         d[@"textColor"] = text;
-        d[@"textColorG"] = @NO;
+        d[@"textColorG"] = @0;
         return d;
     };
+    NSArray *sunA = @[@"#FF5F6D", @"#FFC371"], *sunB = @[@"#F857A6", @"#FF5858"], *sunC = @[@"#FF8008", @"#FFC837"];
+    NSArray *ocA = @[@"#2193B0", @"#6DD5ED"], *ocB = @[@"#1D976C", @"#93F9B9"], *ocC = @[@"#4776E6", @"#8E54E9"];
+    NSArray *caA = @[@"#FA709A", @"#FEE140"], *caB = @[@"#C471F5", @"#FA71CD"], *caC = @[@"#43E97B", @"#38F9D7"];
+    NSArray *rb = @[@"#FF5F6D", @"#FFC371", @"#43E97B"], *rb2 = @[@"#43E97B", @"#38F9D7", @"#8E54E9"], *rb3 = @[@"#8E54E9", @"#FA71CD", @"#FF5F6D"];
+    NSArray *white = @[@"#FFFFFF", @"#FFFFFF"], *dark = @[@"#26215C", @"#26215C"];
     return @{
-        @"sunset": make(@[@[@"#FF5F6D", @"#FFC371"], @[@"#F857A6", @"#FF5858"], @[@"#FF8008", @"#FFC837"],
-                          @[@"#FF5F6D", @"#FFC371"], @[@"#F857A6", @"#FF5858"], @[@"#FF8008", @"#FFC837"],
-                          @[@"#FFFFFF", @"#FFFFFF"], @[@"#FF5F6D", @"#FFC371"], @[@"#F857A6", @"#FFC371"],
-                          @[@"#FF8008", @"#FFC837"], @[@"#FFC371", @"#FF5F6D"], @[@"#FFC371", @"#FF5F6D"]], @"#FFFFFF"),
-        @"ocean":  make(@[@[@"#2193B0", @"#6DD5ED"], @[@"#1D976C", @"#93F9B9"], @[@"#4776E6", @"#8E54E9"],
-                          @[@"#2193B0", @"#6DD5ED"], @[@"#1D976C", @"#93F9B9"], @[@"#4776E6", @"#8E54E9"],
-                          @[@"#FFFFFF", @"#FFFFFF"], @[@"#6DD5ED", @"#2193B0"], @[@"#93F9B9", @"#1D976C"],
-                          @[@"#6DD5ED", @"#8E54E9"], @[@"#6DD5ED", @"#93F9B9"], @[@"#6DD5ED", @"#93F9B9"]], @"#FFFFFF"),
-        @"candy":  make(@[@[@"#F7797D", @"#FBD786"], @[@"#C471F5", @"#FA71CD"], @[@"#43E97B", @"#38F9D7"],
-                          @[@"#FA709A", @"#FEE140"], @[@"#C471F5", @"#FA71CD"], @[@"#43E97B", @"#38F9D7"],
-                          @[@"#26215C", @"#26215C"], @[@"#FA71CD", @"#C471F5"], @[@"#FEE140", @"#FA709A"],
-                          @[@"#43E97B", @"#38F9D7"], @[@"#FA71CD", @"#FBD786"], @[@"#FBD786", @"#F7797D"]], @"#26215C"),
+        @"sunset":  make(@[sunA, sunB, sunC, sunA, sunB, sunC, white, sunA, sunB, sunC, sunA, sunA], @"#FFFFFF"),
+        @"ocean":   make(@[ocA, ocB, ocC, ocA, ocB, ocC, white, ocA, ocB, ocC, ocA, ocA], @"#FFFFFF"),
+        @"candy":   make(@[caA, caB, caC, caA, caB, caC, dark, caB, caA, caC, caB, caA], @"#26215C"),
+        @"rainbow": make(@[rb, rb2, rb3, rb, rb2, rb3, white, rb, rb3, rb2, rb, rb], @"#FFFFFF"),
     };
 }
 
 static UIColor *HTPNColorFromHex(NSString *hex) {
-    NSString *s = [hex stringByReplacingOccurrencesOfString:@"#" withString:@""];
+    NSString *s = [[hex stringByReplacingOccurrencesOfString:@"#" withString:@""] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
     unsigned int x = 0xFFFFFF;
     if (s.length == 6) [[NSScanner scannerWithString:s] scanHexInt:&x];
     return [UIColor colorWithRed:((x >> 16) & 0xFF) / 255.0 green:((x >> 8) & 0xFF) / 255.0 blue:(x & 0xFF) / 255.0 alpha:1];
@@ -85,13 +84,39 @@ static NSString *HTPNHex(UIColor *c) {
     return [NSString stringWithFormat:@"#%02X%02X%02X", R, G, B];
 }
 
-// Luu + day thang sang moi app (khong cho SpringBoard doc lai -> het loi mau khong doi)
+static NSArray *HTPNCG(NSArray<UIColor *> *cols) {
+    NSMutableArray *m = [NSMutableArray array];
+    for (UIColor *c in cols) [m addObject:(id)c.CGColor];
+    if (m.count == 1) [m addObject:m[0]];
+    return m;
+}
+
+// Luu + day thang sang moi app
 static void HTPNSave(NSDictionary *values) {
     for (NSString *k in values)
         CFPreferencesSetAppValue((__bridge CFStringRef)k, (__bridge CFPropertyListRef)values[k], kHTPNDomain);
     CFPreferencesAppSynchronize(kHTPNDomain);
     HTPNPublishPrefs();
     notify_post(kHTPNNotifyPrefs);
+}
+
+static id HTPNRead(NSString *key) {
+    return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, kHTPNDomain));
+}
+
+static NSString *HTPNHexFor(NSString *key) {
+    id v = HTPNRead(key);
+    if ([v isKindOfClass:NSString.class]) return v;
+    if (HTPNDefaultColors()[key]) return HTPNDefaultColors()[key];
+    for (int k = 0; k < S_PREF_COUNT; k++)
+        if ([kHTPNKeys[k] isEqualToString:key]) return [NSString stringWithFormat:@"#%06llX", kHTPNDefaults[k]];
+    return @"#FFFFFF";
+}
+
+static NSInteger HTPNCountFor(NSString *key) {
+    id v = HTPNRead([key stringByAppendingString:@"G"]);
+    NSInteger g = [v respondsToSelector:@selector(integerValue)] ? [v integerValue] : 0;
+    return MAX(1, MIN(3, g + 1));
 }
 
 static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
@@ -108,10 +133,278 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     }];
 }
 
+#pragma mark - Bang chon mau rieng (1-3 mau, khong co ong hut mau)
+
+@interface HTPNColorSheet : UIViewController <UITextFieldDelegate>
+@property (nonatomic, assign) BOOL allowGrad;
+@property (nonatomic, strong) NSMutableArray<UIColor *> *colors;   // luon 3 phan tu
+@property (nonatomic, assign) NSInteger count;                    // 1..3
+@property (nonatomic, assign) NSInteger sel;
+@property (nonatomic, copy) void (^onSave)(NSArray<UIColor *> *colors, NSInteger count);
+@property (nonatomic, strong) UIView *preview;
+@property (nonatomic, strong) CAGradientLayer *previewLayer;
+@property (nonatomic, strong) UISegmentedControl *countSeg;
+@property (nonatomic, strong) NSArray<UIButton *> *stopButtons;
+@property (nonatomic, strong) UILabel *selLabel;
+@property (nonatomic, strong) UISlider *hueSlider, *satSlider, *briSlider;
+@property (nonatomic, strong) UITextField *hexField;
+@end
+
+@implementation HTPNColorSheet
+
+- (UILabel *)header:(NSString *)t {
+    UILabel *l = [UILabel new];
+    l.text = t;
+    l.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    l.textColor = UIColor.secondaryLabelColor;
+    return l;
+}
+
+- (UIButton *)buttonWithHandler:(void (^)(void))h {
+    UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
+    [b addAction:[UIAction actionWithHandler:^(UIAction *a) { h(); }] forControlEvents:UIControlEventTouchUpInside];
+    return b;
+}
+
+- (UISlider *)sliderTitled:(NSString *)t into:(UIStackView *)stack {
+    UIStackView *row = [UIStackView new];
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.spacing = 10;
+    row.alignment = UIStackViewAlignmentCenter;
+    UILabel *l = [UILabel new];
+    l.text = t;
+    l.font = [UIFont systemFontOfSize:14];
+    [l.widthAnchor constraintEqualToConstant:72].active = YES;
+    UISlider *s = [UISlider new];
+    __weak typeof(self) ws = self;
+    [s addAction:[UIAction actionWithHandler:^(UIAction *a) { [ws slidersChanged]; }] forControlEvents:UIControlEventValueChanged];
+    [row addArrangedSubview:l];
+    [row addArrangedSubview:s];
+    [stack addArrangedSubview:row];
+    return s;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    __weak typeof(self) ws = self;
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Huỷ" style:UIBarButtonItemStylePlain target:self action:@selector(cancel)];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Lưu" style:UIBarButtonItemStyleDone target:self action:@selector(save)];
+
+    UIScrollView *sv = [UIScrollView new];
+    sv.translatesAutoresizingMaskIntoConstraints = NO;
+    sv.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    [self.view addSubview:sv];
+    UIStackView *st = [UIStackView new];
+    st.axis = UILayoutConstraintAxisVertical;
+    st.spacing = 12;
+    st.translatesAutoresizingMaskIntoConstraints = NO;
+    [sv addSubview:st];
+    [NSLayoutConstraint activateConstraints:@[
+        [sv.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [sv.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [sv.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [sv.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [st.topAnchor constraintEqualToAnchor:sv.contentLayoutGuide.topAnchor constant:12],
+        [st.bottomAnchor constraintEqualToAnchor:sv.contentLayoutGuide.bottomAnchor constant:-24],
+        [st.leadingAnchor constraintEqualToAnchor:sv.frameLayoutGuide.leadingAnchor constant:16],
+        [st.trailingAnchor constraintEqualToAnchor:sv.frameLayoutGuide.trailingAnchor constant:-16],
+    ]];
+
+    // Xem truoc
+    self.preview = [UIView new];
+    self.preview.layer.cornerRadius = 12;
+    self.preview.layer.masksToBounds = YES;
+    [self.preview.heightAnchor constraintEqualToConstant:52].active = YES;
+    self.previewLayer = [CAGradientLayer layer];
+    self.previewLayer.startPoint = CGPointMake(0, 0.5);
+    self.previewLayer.endPoint = CGPointMake(1, 0.5);
+    [self.preview.layer addSublayer:self.previewLayer];
+    [st addArrangedSubview:self.preview];
+
+    // So mau ket hop
+    if (self.allowGrad) {
+        self.countSeg = [[UISegmentedControl alloc] initWithItems:@[@"1 màu", @"2 màu kết hợp", @"3 màu kết hợp"]];
+        [self.countSeg addAction:[UIAction actionWithHandler:^(UIAction *a) {
+            ws.count = ws.countSeg.selectedSegmentIndex + 1;
+            if (ws.sel >= ws.count) ws.sel = ws.count - 1;
+            [ws refresh];
+        }] forControlEvents:UIControlEventValueChanged];
+        [st addArrangedSubview:self.countSeg];
+    }
+
+    // Chon mau dang chinh (1, 2, 3)
+    UIStackView *stops = [UIStackView new];
+    stops.axis = UILayoutConstraintAxisHorizontal;
+    stops.spacing = 12;
+    stops.alignment = UIStackViewAlignmentCenter;
+    NSMutableArray *btns = [NSMutableArray array];
+    for (NSInteger i = 0; i < 3; i++) {
+        UIButton *b = [self buttonWithHandler:^{ ws.sel = i; [ws refresh]; }];
+        [b setTitle:[NSString stringWithFormat:@"%ld", (long)i + 1] forState:UIControlStateNormal];
+        b.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
+        b.layer.cornerRadius = 20;
+        [b.widthAnchor constraintEqualToConstant:40].active = YES;
+        [b.heightAnchor constraintEqualToConstant:40].active = YES;
+        [stops addArrangedSubview:b];
+        [btns addObject:b];
+    }
+    self.selLabel = [UILabel new];
+    self.selLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+    [stops addArrangedSubview:self.selLabel];
+    self.stopButtons = btns;
+    [st addArrangedSubview:stops];
+
+    // Luoi 48 mau
+    [st addArrangedSubview:[self header:@"BẢNG MÀU"]];
+    NSArray *pal = @[@"#FFFFFF", @"#D1D1D1", @"#878787", @"#5E5E5E", @"#444444", @"#2C2C2C", @"#000000", @"#26215C",
+                     @"#FCEBEB", @"#F7C1C1", @"#F09595", @"#E24B4A", @"#A32D2D", @"#FF2D55", @"#FF5F6D", @"#791F1F",
+                     @"#FAECE7", @"#F0997B", @"#D85A30", @"#FF8008", @"#FF9500", @"#EF9F27", @"#FFC371", @"#854F0B",
+                     @"#FFF6C2", @"#FAC775", @"#FFCC00", @"#FEE140", @"#C0DD97", @"#97C459", @"#639922", @"#39FF14",
+                     @"#9FE1CB", @"#5DCAA5", @"#1D9E75", @"#0F6E56", @"#38F9D7", @"#00E5FF", @"#6DD5ED", @"#2193B0",
+                     @"#B5D4F4", @"#378ADD", @"#185FA5", @"#4776E6", @"#AFA9EC", @"#7F77DD", @"#8E54E9", @"#FA71CD"];
+    for (NSUInteger r = 0; r < pal.count / 8; r++) {
+        UIStackView *row = [UIStackView new];
+        row.axis = UILayoutConstraintAxisHorizontal;
+        row.distribution = UIStackViewDistributionFillEqually;
+        row.spacing = 6;
+        for (NSUInteger c = 0; c < 8; c++) {
+            NSString *hex = pal[r * 8 + c];
+            UIButton *b = [self buttonWithHandler:^{ ws.colors[ws.sel] = HTPNColorFromHex(hex); [ws refresh]; }];
+            b.backgroundColor = HTPNColorFromHex(hex);
+            b.layer.cornerRadius = 8;
+            b.layer.borderWidth = 0.5;
+            b.layer.borderColor = UIColor.separatorColor.CGColor;
+            [b.heightAnchor constraintEqualToConstant:34].active = YES;
+            [row addArrangedSubview:b];
+        }
+        [st addArrangedSubview:row];
+    }
+
+    // Dai mau ket hop co san
+    if (self.allowGrad) {
+        [st addArrangedSubview:[self header:@"DẢI MÀU KẾT HỢP CÓ SẴN"]];
+        NSArray *grads = @[@[@"#FF5F6D", @"#FFC371"], @[@"#2193B0", @"#6DD5ED"], @[@"#C471F5", @"#FA71CD"],
+                           @[@"#43E97B", @"#38F9D7"], @[@"#FA709A", @"#FEE140"], @[@"#4776E6", @"#8E54E9"],
+                           @[@"#F857A6", @"#FF5858"], @[@"#1D976C", @"#93F9B9"], @[@"#FF8008", @"#FFC837"],
+                           @[@"#FF5F6D", @"#FFC371", @"#43E97B"], @[@"#00E5FF", @"#FF2D95", @"#FEE140"], @[@"#8E54E9", @"#FA71CD", @"#FF5F6D"]];
+        for (NSUInteger r = 0; r < grads.count / 4; r++) {
+            UIStackView *row = [UIStackView new];
+            row.axis = UILayoutConstraintAxisHorizontal;
+            row.distribution = UIStackViewDistributionFillEqually;
+            row.spacing = 8;
+            for (NSUInteger c = 0; c < 4; c++) {
+                NSArray *g = grads[r * 4 + c];
+                UIButton *b = [self buttonWithHandler:^{
+                    for (NSUInteger k = 0; k < g.count; k++) ws.colors[k] = HTPNColorFromHex(g[k]);
+                    ws.count = g.count;
+                    ws.sel = 0;
+                    [ws refresh];
+                }];
+                b.layer.cornerRadius = 10;
+                b.layer.masksToBounds = YES;
+                [b.heightAnchor constraintEqualToConstant:36].active = YES;
+                CAGradientLayer *gl = [CAGradientLayer layer];
+                NSMutableArray *cols = [NSMutableArray array];
+                for (NSString *h in g) [cols addObject:HTPNColorFromHex(h)];
+                gl.colors = HTPNCG(cols);
+                gl.startPoint = CGPointMake(0, 0.5);
+                gl.endPoint = CGPointMake(1, 0.5);
+                gl.frame = CGRectMake(0, 0, 120, 36);
+                [b.layer insertSublayer:gl atIndex:0];
+                [row addArrangedSubview:b];
+            }
+            [st addArrangedSubview:row];
+        }
+    }
+
+    // Tinh chinh
+    [st addArrangedSubview:[self header:@"TINH CHỈNH MÀU ĐANG CHỌN"]];
+    self.hueSlider = [self sliderTitled:@"Sắc độ" into:st];
+    self.satSlider = [self sliderTitled:@"Độ đậm" into:st];
+    self.briSlider = [self sliderTitled:@"Độ sáng" into:st];
+    UIStackView *hexRow = [UIStackView new];
+    hexRow.axis = UILayoutConstraintAxisHorizontal;
+    hexRow.spacing = 10;
+    UILabel *hl = [UILabel new];
+    hl.text = @"Mã màu";
+    hl.font = [UIFont systemFontOfSize:14];
+    [hl.widthAnchor constraintEqualToConstant:72].active = YES;
+    self.hexField = [UITextField new];
+    self.hexField.borderStyle = UITextBorderStyleRoundedRect;
+    self.hexField.font = [UIFont monospacedSystemFontOfSize:15 weight:UIFontWeightRegular];
+    self.hexField.autocapitalizationType = UITextAutocapitalizationTypeAllCharacters;
+    self.hexField.autocorrectionType = UITextAutocorrectionTypeNo;
+    self.hexField.returnKeyType = UIReturnKeyDone;
+    self.hexField.placeholder = @"#1D9E75";
+    self.hexField.delegate = self;
+    [hexRow addArrangedSubview:hl];
+    [hexRow addArrangedSubview:self.hexField];
+    [st addArrangedSubview:hexRow];
+
+    if (self.count < 1) self.count = 1;
+    [self refresh];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    self.previewLayer.frame = self.preview.bounds;
+}
+
+- (void)refresh {
+    NSArray *used = [self.colors subarrayWithRange:NSMakeRange(0, self.count)];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.previewLayer.colors = HTPNCG(used);
+    [CATransaction commit];
+    self.countSeg.selectedSegmentIndex = self.count - 1;
+    for (NSInteger i = 0; i < 3; i++) {
+        UIButton *b = self.stopButtons[i];
+        b.hidden = i >= self.count;
+        b.backgroundColor = self.colors[i];
+        CGFloat bright = 0;
+        [self.colors[i] getHue:NULL saturation:NULL brightness:&bright alpha:NULL];
+        [b setTitleColor:bright > 0.7 ? UIColor.blackColor : UIColor.whiteColor forState:UIControlStateNormal];
+        b.layer.borderWidth = i == self.sel ? 3 : 0.5;
+        b.layer.borderColor = (i == self.sel ? UIColor.systemBlueColor : UIColor.separatorColor).CGColor;
+    }
+    self.selLabel.text = self.count > 1 ? [NSString stringWithFormat:@"Đang chỉnh màu %ld", (long)self.sel + 1] : @"Màu đang chọn";
+    CGFloat h = 0, s = 0, b = 0, a = 0;
+    [self.colors[self.sel] getHue:&h saturation:&s brightness:&b alpha:&a];
+    self.hueSlider.value = h;
+    self.satSlider.value = s;
+    self.briSlider.value = b;
+    if (!self.hexField.isFirstResponder) self.hexField.text = HTPNHex(self.colors[self.sel]);
+}
+
+- (void)slidersChanged {
+    self.colors[self.sel] = [UIColor colorWithHue:self.hueSlider.value saturation:self.satSlider.value brightness:self.briSlider.value alpha:1];
+    [self refresh];
+}
+
+- (BOOL)textFieldShouldReturn:(UITextField *)tf {
+    NSString *s = [tf.text stringByReplacingOccurrencesOfString:@"#" withString:@""];
+    if (s.length == 6) self.colors[self.sel] = HTPNColorFromHex(s);
+    [tf resignFirstResponder];
+    [self refresh];
+    return YES;
+}
+
+- (void)cancel {
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)save {
+    if (self.hexField.isFirstResponder) [self textFieldShouldReturn:self.hexField];
+    if (self.onSave) self.onSave([self.colors copy], self.count);
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+@end
+
 #pragma mark - Lop chung
 
-@interface HTPNBaseController : PSListController <UIColorPickerViewControllerDelegate>
-@property (nonatomic, copy) NSString *editingKey;
+@interface HTPNBaseController : PSListController
 @end
 
 @implementation HTPNBaseController
@@ -119,8 +412,7 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 - (id)readPreferenceValue:(PSSpecifier *)spec {
     NSString *key = [spec propertyForKey:@"key"];
     if (!key) return nil;
-    id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, kHTPNDomain));
-    return v ?: [spec propertyForKey:@"default"];
+    return HTPNRead(key) ?: [spec propertyForKey:@"default"];
 }
 
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)spec {
@@ -129,32 +421,28 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     HTPNSave(@{key: value});
 }
 
-- (NSString *)hexForKey:(NSString *)key {
-    id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, kHTPNDomain));
-    if ([v isKindOfClass:NSString.class]) return v;
-    return HTPNDefaultColors()[key] ?: @"#FFFFFF";
-}
-
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     UITableViewCell *cell = [super tableView:tv cellForRowAtIndexPath:ip];
     PSSpecifier *spec = [self specifierAtIndex:[self indexForIndexPath:ip]];
     NSString *ck = [spec propertyForKey:@"colorKey"];
     NSString *sf = [spec propertyForKey:@"sf"];
     if (ck) {
-        UIView *sw = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 28, 28)];
-        sw.backgroundColor = HTPNColorFromHex([self hexForKey:ck]);
-        if ([HTPNGradKeys() containsObject:ck] && [self gradOnForKey:ck]) {
-            CAGradientLayer *gl = [CAGradientLayer layer];
-            gl.frame = sw.bounds;
-            gl.colors = @[(id)HTPNColorFromHex([self hexForKey:ck]).CGColor, (id)HTPNColorFromHex([self hexBForKey:ck]).CGColor];
-            gl.startPoint = CGPointMake(0, 0);
-            gl.endPoint = CGPointMake(1, 1);
-            [sw.layer addSublayer:gl];
-        }
-        sw.layer.masksToBounds = YES;
+        // O xem truoc: hien dai mau khi dang ket hop
+        UIView *sw = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 44, 28)];
         sw.layer.cornerRadius = 7;
+        sw.layer.masksToBounds = YES;
         sw.layer.borderWidth = 0.5;
         sw.layer.borderColor = UIColor.separatorColor.CGColor;
+        NSInteger n = [HTPNGradKeys() containsObject:ck] ? HTPNCountFor(ck) : 1;
+        NSMutableArray *cols = [NSMutableArray arrayWithObject:HTPNColorFromHex(HTPNHexFor(ck))];
+        if (n >= 2) [cols addObject:HTPNColorFromHex(HTPNHexFor([ck stringByAppendingString:@"B"]))];
+        if (n >= 3) [cols addObject:HTPNColorFromHex(HTPNHexFor([ck stringByAppendingString:@"C"]))];
+        CAGradientLayer *gl = [CAGradientLayer layer];
+        gl.frame = sw.bounds;
+        gl.colors = HTPNCG(cols);
+        gl.startPoint = CGPointMake(0, 0.5);
+        gl.endPoint = CGPointMake(1, 0.5);
+        [sw.layer addSublayer:gl];
         cell.accessoryView = sw;
         cell.textLabel.textColor = UIColor.labelColor;
     } else if ([spec propertyForKey:@"action"]) {
@@ -165,57 +453,36 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     return cell;
 }
 
-- (void)openPickerForKey:(NSString *)key title:(NSString *)title {
-    self.editingKey = key;
-    UIColorPickerViewController *p = [UIColorPickerViewController new];
-    p.title = title;
-    p.supportsAlpha = NO;
-    BOOL isB = [key hasSuffix:@"B"] && [HTPNGradKeys() containsObject:[key substringToIndex:key.length - 1]];
-    p.selectedColor = HTPNColorFromHex(isB ? [self hexBForKey:[key substringToIndex:key.length - 1]] : [self hexForKey:key]);
-    p.delegate = self;
-    [self presentViewController:p animated:YES completion:nil];
-}
-
 - (void)pickColor:(PSSpecifier *)spec {
     NSString *key = [spec propertyForKey:@"colorKey"];
     if (!key) return;
-    if (![HTPNGradKeys() containsObject:key]) {          // mau vien: chi 1 mau
-        [self openPickerForKey:key title:spec.name];
-        return;
-    }
-    BOOL on = [self gradOnForKey:key];
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:spec.name
-        message:on ? @"Đang kết hợp 2 màu" : @"Đang dùng 1 màu" preferredStyle:UIAlertControllerStyleActionSheet];
-    [a addAction:[UIAlertAction actionWithTitle:@"Màu chính" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
-        [self openPickerForKey:key title:[spec.name stringByAppendingString:@" · màu chính"]];
-    }]];
-    [a addAction:[UIAlertAction actionWithTitle:@"Màu thứ hai (kết hợp)" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
-        if (!on) HTPNSave(@{[key stringByAppendingString:@"G"]: @YES});
-        [self openPickerForKey:[key stringByAppendingString:@"B"] title:[spec.name stringByAppendingString:@" · màu thứ hai"]];
-    }]];
-    [a addAction:[UIAlertAction actionWithTitle:on ? @"Tắt kết hợp màu" : @"Bật kết hợp 2 màu" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
-        HTPNSave(@{[key stringByAppendingString:@"G"]: @(!on)});
-        [self reloadSpecifiers];
-    }]];
-    [a addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
-    // iPad can diem neo cho action sheet
-    a.popoverPresentationController.sourceView = self.view;
-    a.popoverPresentationController.sourceRect = CGRectMake(self.view.bounds.size.width / 2, self.view.bounds.size.height / 2, 1, 1);
-    [self presentViewController:a animated:YES completion:nil];
-}
-
-- (void)saveColor:(UIColor *)c {
-    if (!self.editingKey || !c) return;
-    HTPNSave(@{self.editingKey: HTPNHex(c)});
-    [self reloadSpecifiers];
-}
-
-- (void)colorPickerViewController:(UIColorPickerViewController *)vc didSelectColor:(UIColor *)color continuously:(BOOL)continuously {
-    if (!continuously) [self saveColor:color];
-}
-
-- (void)colorPickerViewControllerDidFinish:(UIColorPickerViewController *)vc {
-    [self saveColor:vc.selectedColor];
+    BOOL grad = [HTPNGradKeys() containsObject:key];
+    HTPNColorSheet *cs = [HTPNColorSheet new];
+    cs.title = spec.name;
+    cs.allowGrad = grad;
+    cs.colors = [@[HTPNColorFromHex(HTPNHexFor(key)),
+                   HTPNColorFromHex(HTPNHexFor([key stringByAppendingString:@"B"])),
+                   HTPNColorFromHex(HTPNHexFor([key stringByAppendingString:@"C"]))] mutableCopy];
+    cs.count = grad ? HTPNCountFor(key) : 1;
+    __weak typeof(self) ws = self;
+    cs.onSave = ^(NSArray<UIColor *> *cols, NSInteger n) {
+        NSMutableDictionary *d = [NSMutableDictionary dictionary];
+        d[key] = HTPNHex(cols[0]);
+        if (grad) {
+            d[[key stringByAppendingString:@"B"]] = HTPNHex(cols[1]);
+            d[[key stringByAppendingString:@"C"]] = HTPNHex(cols[2]);
+            d[[key stringByAppendingString:@"G"]] = @(n - 1);
+        }
+        HTPNSave(d);
+        [ws reloadSpecifiers];
+    };
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:cs];
+    nav.modalPresentationStyle = UIModalPresentationPageSheet;
+    UISheetPresentationController *sp = nav.sheetPresentationController;
+    sp.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
+    sp.prefersGrabberVisible = YES;
+    sp.prefersScrollingExpandsWhenScrolledToEdge = YES;
+    [self presentViewController:nav animated:YES completion:nil];
 }
 
 - (void)applyTheme:(PSSpecifier *)spec {
@@ -223,24 +490,10 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     NSDictionary *t = HTPNThemes()[name] ?: HTPNGradThemes()[name];
     if (!t) return;
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
-    for (NSString *k in HTPNGradKeys()) all[[k stringByAppendingString:@"G"]] = @NO;
+    for (NSString *k in HTPNGradKeys()) all[[k stringByAppendingString:@"G"]] = @0;
     [all addEntriesFromDictionary:t];
     HTPNSave(all);
     [self reloadSpecifiers];
-}
-
-- (BOOL)gradOnForKey:(NSString *)key {
-    id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)[key stringByAppendingString:@"G"], kHTPNDomain));
-    return [v respondsToSelector:@selector(boolValue)] && [v boolValue];
-}
-
-- (NSString *)hexBForKey:(NSString *)key {
-    NSString *k2 = [key stringByAppendingString:@"B"];
-    id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)k2, kHTPNDomain));
-    if ([v isKindOfClass:NSString.class]) return v;
-    int i = -1;
-    for (int k = 0; k < S_PREF_COUNT; k++) if ([kHTPNKeys[k] isEqualToString:k2]) { i = k; break; }
-    return i >= 0 ? [NSString stringWithFormat:@"#%06llX", kHTPNDefaults[i]] : @"#378ADD";
 }
 
 - (void)resetAll {
@@ -294,8 +547,14 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 
     UIView *card = [[UIView alloc] initWithFrame:CGRectMake(16, 12, 343, 134)];
     card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    card.backgroundColor = [UIColor colorWithRed:0.24 green:0.20 blue:0.86 alpha:1];
     card.layer.cornerRadius = 18;
+    card.layer.masksToBounds = YES;
+    CAGradientLayer *bg = [CAGradientLayer layer];
+    bg.frame = CGRectMake(0, 0, 1200, 134);
+    bg.colors = HTPNCG(@[HTPNColorFromHex(@"#3D33DB"), HTPNColorFromHex(@"#8E54E9")]);
+    bg.startPoint = CGPointMake(0, 0);
+    bg.endPoint = CGPointMake(0.4, 1);
+    [card.layer addSublayer:bg];
     [wrap addSubview:card];
 
     UIImageView *icon = [[UIImageView alloc] initWithImage:HTPNRowIcon(@"rectangle.topthird.inset.filled", @"#378ADD", 64)];

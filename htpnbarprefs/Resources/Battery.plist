@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Chạm vào một màu để chọn màu chính, màu thứ hai, hoặc bật kết hợp 2 màu.</string>
+			<string>Chạm vào một màu để chọn 1, 2 hoặc 3 màu kết hợp.</string>
 			<key>label</key>
 			<string>Màu</string>
 		</dict>

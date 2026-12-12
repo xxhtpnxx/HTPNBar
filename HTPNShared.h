@@ -26,7 +26,9 @@ enum {
     S_ICONCOLOR, S_ICONSIZE,
     S_GRADDIR,                                   // 0 ngang, 1 doc, 2 cheo
     S_COLB0, S_COLB1, S_COLB2, S_COLB3, S_COLB4, S_COLB5, S_COLB6, S_COLB7, S_COLB8, S_COLB9, S_COLB10, S_COLB11,   // mau thu hai
-    S_GRAD0, S_GRAD1, S_GRAD2, S_GRAD3, S_GRAD4, S_GRAD5, S_GRAD6, S_GRAD7, S_GRAD8, S_GRAD9, S_GRAD10, S_GRAD11,   // bat ket hop mau
+    S_GRAD0, S_GRAD1, S_GRAD2, S_GRAD3, S_GRAD4, S_GRAD5, S_GRAD6, S_GRAD7, S_GRAD8, S_GRAD9, S_GRAD10, S_GRAD11,   // 0 = 1 mau, 1 = 2 mau, 2 = 3 mau
+    S_COLC0, S_COLC1, S_COLC2, S_COLC3, S_COLC4, S_COLC5, S_COLC6, S_COLC7, S_COLC8, S_COLC9, S_COLC10, S_COLC11,   // mau thu ba
+    S_PILLWEIGHT, S_TIMEWEIGHT,                  // do dam: 0 rat manh .. 8 den
     S_PREF_COUNT,
     S_INFO = S_PREF_COUNT,   // dung luong | so lan sac | nhiet do | % pin chai
     S_SPEED,                 // KB/s xuong | KB/s len << 32
@@ -48,7 +50,9 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"iconColor", @"iconSize",
     @"gradDir",
     @"pill0B", @"pill1B", @"pill2B", @"pill3B", @"pill4B", @"pill5B", @"textColorB", @"signalColorB", @"netColorB", @"batteryColorB", @"speedColorB", @"iconColorB",
-    @"pill0G", @"pill1G", @"pill2G", @"pill3G", @"pill4G", @"pill5G", @"textColorG", @"signalColorG", @"netColorG", @"batteryColorG", @"speedColorG", @"iconColorG"
+    @"pill0G", @"pill1G", @"pill2G", @"pill3G", @"pill4G", @"pill5G", @"textColorG", @"signalColorG", @"netColorG", @"batteryColorG", @"speedColorG", @"iconColorG",
+    @"pill0C", @"pill1C", @"pill2C", @"pill3C", @"pill4C", @"pill5C", @"textColorC", @"signalColorC", @"netColorC", @"batteryColorC", @"speedColorC", @"iconColorC",
+    @"pillWeight", @"timeWeight"
 };
 
 static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
@@ -65,7 +69,9 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0xFFFFFF, 10,
     0,
     0x378ADD, 0xEF9F27, 0x378ADD, 0x378ADD, 0xEF9F27, 0x378ADD, 0xFAC775, 0xEF9F27, 0xEF9F27, 0x378ADD, 0xFAC775, 0x85B7EB,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0x7F77DD, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0xF4C0D1, 0x7F77DD, 0x7F77DD, 0x7F77DD, 0xF4C0D1, 0xCECBF6,
+    6, 5
 };
 
 // Cac cho co mau (thu tu khop voi S_COLB0.. va S_GRAD0..)
