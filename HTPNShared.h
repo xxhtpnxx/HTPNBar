@@ -8,6 +8,7 @@
 #define kHTPNNotifyUpdate "com.htpn.htpnbar.update"   // cai dat / so lieu doi
 #define kHTPNNotifySpeed  "com.htpn.htpnbar.speed"    // toc do mang doi
 #define kHTPNNotifyPrefs  "com.htpn.htpnbar.prefs"    // trang Cai dat vua luu
+#define kHTPNNotifyAction "com.htpn.htpnbar.action"   // app nho SpringBoard lam hanh dong cu chi
 #define kHTPNFlag         (1ULL << 63)
 #define kHTPNBias         1000                         // vi tri luu theo 0.1 diem, cong 1000 de khong am
 
@@ -46,6 +47,10 @@ enum {
     S_PILLEQ, S_PILLEQW, S_PILLEQH, S_PILLEQAUTO,   // 6 o bang nhau: bat, ngang, cao, tu vua o dai nhat
     S_LOCKSAME, S_APPSAME,                       // man hinh khoa / trong app giong man hinh chinh
     S_PCTCOLOR, S_PCTAUTO,                       // mau chu % pin rieng; chu % doi mau theo muc pin
+    S_GESTON, S_HAPTIC,                          // cu chi: bat; rung (0 tat, 1 nhe, 2 vua)
+    S_GL_TAP, S_GL_DBL, S_GL_LONG, S_GL_SWL, S_GL_SWR,   // ben trai: cham, cham 2 lan, giu, vuot trai, vuot phai
+    S_GR_TAP, S_GR_DBL, S_GR_LONG, S_GR_SWL, S_GR_SWR,   // ben phai
+    S_GPILL0, S_GPILL1, S_GPILL2, S_GPILL3, S_GPILL4, S_GPILL5,   // cham vao tung o
     S_NETSIZE, S_NETHIDE, S_NETSTYLE,            // co chu 5G/LTE (0 = tu dong), an chu 5G/LTE, kieu chu 5G (0 = goc iOS)
     S_ICSPLIT, S_ICC0, S_ICC1, S_ICC2, S_ICC3, S_ICC4, S_ICC5, S_ICC6, S_ICC7,   // mau rieng tung bieu tuong
     S_OFFX_FIRST, S_OFFX_LAST = S_OFFX_FIRST + 3 * OFF_COUNT - 1,  // trai/phai, cung thu tu nhu len/xuong
@@ -88,6 +93,10 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"pillEqual", @"pillEqualW", @"pillEqualH", @"pillEqualAuto",
     @"lockSame", @"appSame",
     @"pctColor", @"pctAuto",
+    @"gesturesOn", @"gestureHaptic",
+    @"gLTap", @"gLDouble", @"gLLong", @"gLSwipeL", @"gLSwipeR",
+    @"gRTap", @"gRDouble", @"gRLong", @"gRSwipeL", @"gRSwipeR",
+    @"gPill1", @"gPill2", @"gPill3", @"gPill4", @"gPill5", @"gPill6",
     @"netSize", @"netHide", @"netStyle",
     @"iconSplit", @"icRotationColor", @"icBluetoothColor", @"icLocationColor", @"icAlarmColor",
     @"icFocusColor", @"icAirplaneColor", @"icVPNColor", @"icLowPowerColor",
@@ -128,6 +137,10 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0, 44, 14, 0,
     1, 1,
     0x5DCAA5, 0,
+    1, 1,
+    0, 2, 1, 0, 0,
+    0, 6, 3, 0, 0,
+    0, 0, 0, 0, 0, 0,
     0, 0, 0,
     0, 0xFAC775, 0x378ADD, 0x5DCAA5, 0xEF9F27, 0x7F77DD, 0xF09595, 0x85B7EB, 0xFFCC00,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,

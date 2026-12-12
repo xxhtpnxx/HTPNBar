@@ -8,6 +8,7 @@
 #include <net/if.h>
 #include <sys/socket.h>
 #include <string.h>
+#include <spawn.h>
 #import "HTPNShared.h"
 #import "HTPNBatteryGlyph.h"
 #import "HTPNNetBadge.h"
@@ -1210,6 +1211,8 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
 
 static void HTPNRefreshAll(void);
 
+static void HTPNInstallGestures(UIView *sb);
+
 static void HTPNLayoutStatusBar(UIView *sb) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -1253,6 +1256,7 @@ static void HTPNLayoutStatusBar(UIView *sb) {
     if (SBON(sb)) HTPNWalk(sb, shift, scr, tdx);
     HTPNUpdateSpeedLabel(sb);
     HTPNUpdateIcons(sb);
+    HTPNInstallGestures(sb);
 }
 
 static void HTPNRefreshAll(void) {
@@ -1264,6 +1268,301 @@ static void HTPNRefreshSpeed(void) {
     for (UIView *sb in gStatusBars.allObjects) HTPNUpdateSpeedLabel(sb);
     if (gS[S_SPDPOS] == 2)
         for (HTPNBarView *v in gBars.allObjects) if (!v.rightSide) [v refresh];
+}
+
+#pragma mark - Cu chi
+
+// Goi ham khong tham so / 1 tham so (chi khi ham ton tai)
+static BOOL HTPNSend(id o, NSString *name) {
+    SEL s = NSSelectorFromString(name);
+    if (!o || ![o respondsToSelector:s]) return NO;
+    ((void (*)(id, SEL))objc_msgSend)(o, s);
+    return YES;
+}
+static BOOL HTPNSendBool(id o, NSString *name, BOOL v) {
+    SEL s = NSSelectorFromString(name);
+    if (!o || ![o respondsToSelector:s]) return NO;
+    ((void (*)(id, SEL, BOOL))objc_msgSend)(o, s, v);
+    return YES;
+}
+static BOOL HTPNSendObj(id o, NSString *name, id v) {
+    SEL s = NSSelectorFromString(name);
+    if (!o || ![o respondsToSelector:s]) return NO;
+    ((void (*)(id, SEL, id))objc_msgSend)(o, s, v);
+    return YES;
+}
+static BOOL HTPNSendLL(id o, NSString *name, long long v) {
+    SEL s = NSSelectorFromString(name);
+    if (!o || ![o respondsToSelector:s]) return NO;
+    ((void (*)(id, SEL, long long))objc_msgSend)(o, s, v);
+    return YES;
+}
+static id HTPNShared(const char *cls) { return HTPNGet((id)objc_getClass(cls), @"sharedInstance"); }
+
+static void HTPNOpenApp(NSString *bid) {
+    id ws = HTPNGet((id)objc_getClass("LSApplicationWorkspace"), @"defaultWorkspace");
+    SEL s = NSSelectorFromString(@"openApplicationWithBundleID:");
+    if (ws && [ws respondsToSelector:s]) ((BOOL (*)(id, SEL, id))objc_msgSend)(ws, s, bid);
+}
+
+static void HTPNSetPref(NSString *key, id value) {
+    CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, kHTPNDomain);
+    CFPreferencesAppSynchronize(kHTPNDomain);
+    HTPNPublishPrefs();
+    notify_post(kHTPNNotifyPrefs);
+}
+
+// Chuyen lan luot qua cac "Mau cai dat cua toi"
+static void HTPNNextProfile(void) {
+    CFPreferencesAppSynchronize(kHTPNDomain);
+    NSDictionary *all = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("savedProfiles"), kHTPNDomain));
+    if (![all isKindOfClass:NSDictionary.class] || all.count == 0) return;
+    NSArray *names = [all.allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+    static NSUInteger idx = NSUIntegerMax;
+    idx = (idx + 1) % names.count;
+    NSDictionary *snap = all[names[idx]];
+    for (int i = 0; i < S_PREF_COUNT; i++)
+        CFPreferencesSetAppValue((__bridge CFStringRef)kHTPNKeys[i], NULL, kHTPNDomain);
+    for (NSString *k in snap)
+        CFPreferencesSetAppValue((__bridge CFStringRef)k, (__bridge CFPropertyListRef)snap[k], kHTPNDomain);
+    CFPreferencesAppSynchronize(kHTPNDomain);
+    HTPNPublishPrefs();
+    notify_post(kHTPNNotifyPrefs);
+}
+
+static NSString *HTPNLunarText(void) {
+    NSDateComponents *c = [[NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian]
+        components:NSCalendarUnitDay | NSCalendarUnitMonth | NSCalendarUnitYear fromDate:[NSDate date]];
+    int ld = 0, lm = 0;
+    htpn_lunar((int)c.day, (int)c.month, (int)c.year, 7.0, &ld, &lm);
+    return [NSString stringWithFormat:@"%02d/%02d", ld, lm];
+}
+
+// Hanh dong (thu tu phai khop danh sach trong trang Cai dat)
+static void HTPNPerform(NSInteger a) {
+    UIApplication *app = UIApplication.sharedApplication;
+    switch (a) {
+        case 1: {   // chup man hinh
+            id m = HTPNGet(app, @"screenshotManager");
+            if (!HTPNSendObj(m, @"saveScreenshotsWithCompletion:", nil)) HTPNSend(m, @"saveScreenshots");
+            break;
+        }
+        case 2:     // khoa man hinh
+            if (!HTPNSend(app, @"_simulateLockButtonPress")) {
+                id lm = HTPNShared("SBLockScreenManager");
+                SEL s = NSSelectorFromString(@"lockUIFromSource:withOptions:");
+                if ([lm respondsToSelector:s]) ((void (*)(id, SEL, int, id))objc_msgSend)(lm, s, 1, nil);
+            }
+            break;
+        case 3: {   // den pin
+            id fc = HTPNShared("SBUIFlashlightController");
+            SEL lvSel = NSSelectorFromString(@"level");
+            NSUInteger lv = [fc respondsToSelector:lvSel] ? ((NSUInteger (*)(id, SEL))objc_msgSend)(fc, lvSel) : 0;
+            if (lv > 0) { if (!HTPNSendObj(fc, @"turnFlashlightOffForReason:", @"HTPNBar")) HTPNSendLL(fc, @"setLevel:", 0); }
+            else { if (!HTPNSendObj(fc, @"turnFlashlightOnForReason:", @"HTPNBar")) HTPNSendLL(fc, @"setLevel:", 1); }
+            break;
+        }
+        case 4: {   // Wi-Fi
+            id w = HTPNShared("SBWiFiManager");
+            HTPNSendBool(w, @"setWiFiEnabled:", !HTPNGetBool(w, @"wiFiEnabled"));
+            break;
+        }
+        case 5: {   // Bluetooth
+            dlopen("/System/Library/PrivateFrameworks/BluetoothManager.framework/BluetoothManager", RTLD_LAZY);
+            id bt = HTPNShared("BluetoothManager");
+            BOOL on = HTPNGetBool(bt, @"enabled");
+            HTPNSendBool(bt, @"setPowered:", !on);
+            HTPNSendBool(bt, @"setEnabled:", !on);
+            break;
+        }
+        case 6: {   // khoa xoay
+            id o = HTPNShared("SBOrientationLockManager");
+            if (HTPNGetBool(o, @"isUserLocked")) HTPNSend(o, @"unlock"); else HTPNSend(o, @"lock");
+            break;
+        }
+        case 7: {   // im lang
+            id rc = HTPNGet(app, @"ringerControl");
+            HTPNSendBool(rc, @"setRingerMuted:", !HTPNGetBool(rc, @"isRingerMuted"));
+            break;
+        }
+        case 8:     // Trung tam dieu khien
+            HTPNSendBool(HTPNShared("SBControlCenterController"), @"presentAnimated:", YES);
+            break;
+        case 9: {   // Trung tam thong bao
+            id cs = HTPNShared("SBCoverSheetPresentationManager");
+            SEL s = NSSelectorFromString(@"setCoverSheetPresented:animated:withCompletion:");
+            if ([cs respondsToSelector:s]) ((void (*)(id, SEL, BOOL, BOOL, id))objc_msgSend)(cs, s, YES, YES, nil);
+            break;
+        }
+        case 10:    // respring
+            if (!HTPNSendBool(HTPNShared("FBSystemService"), @"exitAndRelaunch:", YES)) {
+                pid_t pid;
+                const char *args[] = {"killall", "SpringBoard", NULL};
+                posix_spawn(&pid, "/var/jb/usr/bin/killall", NULL, NULL, (char *const *)args, NULL);
+            }
+            break;
+        case 11:
+            [app openURL:[NSURL URLWithString:@"prefs:root=HTPNBar"] options:@{} completionHandler:nil];
+            break;
+        case 12: HTPNNextProfile(); break;
+        case 13: HTPNSetPref(@"enabled", @(!ON)); break;
+        case 14: {  // may bay
+            id am = HTPNShared("SBAirplaneModeController");
+            HTPNSendBool(am, @"setInAirplaneMode:", !HTPNGetBool(am, @"isInAirplaneMode"));
+            break;
+        }
+        case 15: {  // nguon dien thap
+            dlopen("/System/Library/PrivateFrameworks/LowPowerMode.framework/LowPowerMode", RTLD_LAZY);
+            id pm = HTPNShared("_PMLowPowerMode");
+            SEL s = NSSelectorFromString(@"setPowerMode:fromSource:");
+            BOOL on = NSProcessInfo.processInfo.lowPowerModeEnabled;
+            if ([pm respondsToSelector:s]) ((void (*)(id, SEL, long long, id))objc_msgSend)(pm, s, on ? 0 : 1, @"SpringBoard");
+            break;
+        }
+        case 16: case 17: {
+            CGFloat b = UIScreen.mainScreen.brightness + (a == 16 ? 0.1 : -0.1);
+            UIScreen.mainScreen.brightness = MAX(0, MIN(1, b));
+            break;
+        }
+        case 18: HTPNSend(HTPNShared("SBVolumeControl"), @"increaseVolume"); break;
+        case 19: HTPNSend(HTPNShared("SBVolumeControl"), @"decreaseVolume"); break;
+        case 20: {
+            id mc = HTPNShared("SBMediaController");
+            if (!HTPNSendLL(mc, @"togglePlayPauseForEventSource:", 0)) HTPNSend(mc, @"togglePlayPause");
+            break;
+        }
+        case 21: case 22: {
+            id mc = HTPNShared("SBMediaController");
+            SEL s = NSSelectorFromString(@"changeTrack:eventSource:");
+            if ([mc respondsToSelector:s]) ((BOOL (*)(id, SEL, int, long long))objc_msgSend)(mc, s, a == 21 ? 1 : -1, 0);
+            else HTPNSendLL(mc, @"changeTrack:", a == 21 ? 1 : -1);
+            break;
+        }
+        case 23: {  // da nhiem
+            id sw = HTPNShared("SBMainSwitcherViewController");
+            SEL s = NSSelectorFromString(@"toggleMainSwitcherNoninteractivelyWithSource:animated:");
+            if ([sw respondsToSelector:s]) ((BOOL (*)(id, SEL, long long, BOOL))objc_msgSend)(sw, s, 1, YES);
+            break;
+        }
+        case 24: HTPNSend(app, @"_simulateHomeButtonPress"); break;
+        case 25: UIPasteboard.generalPasteboard.string = [@"Âm lịch " stringByAppendingString:HTPNLunarText()]; break;
+        case 26: {
+            float lv = UIDevice.currentDevice.batteryLevel;
+            UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Pin %d%% · %u lần sạc · %.1f°C · độ chai %u%%",
+                (int)lroundf(MAX(0, lv) * 100), INFO_CYCLES, INFO_TEMP, INFO_HEALTH];
+            break;
+        }
+        case 27: {
+            NSDateFormatter *df = [NSDateFormatter new];
+            df.locale = [NSLocale localeWithLocaleIdentifier:@"vi_VN"];
+            df.dateFormat = @"EEEE, dd/MM/yyyy";
+            UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"%@ (âm lịch %@)", [df stringFromDate:[NSDate date]], HTPNLunarText()];
+            break;
+        }
+        default: {
+            NSArray *apps = @[@"com.apple.camera", @"com.apple.mobileslideshow", @"com.apple.mobilecal", @"com.apple.Preferences",
+                              @"com.apple.calculator", @"com.apple.mobilenotes", @"com.apple.mobiletimer", @"com.apple.mobilesafari",
+                              @"com.apple.MobileSMS", @"com.apple.mobilephone", @"com.facebook.Facebook", @"com.facebook.Messenger",
+                              @"vn.com.vng.zingalo", @"com.tigisoftware.Filza", @"org.coolstar.SileoStore"];
+            NSInteger i = a - 28;
+            if (i >= 0 && i < (NSInteger)apps.count) HTPNOpenApp(apps[i]);
+            break;
+        }
+    }
+}
+
+static void HTPNDispatch(NSInteger a) {
+    if (a <= 0) return;
+    if (gS[S_HAPTIC]) {
+        UIImpactFeedbackGenerator *h = [[UIImpactFeedbackGenerator alloc] initWithStyle:gS[S_HAPTIC] >= 2 ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleLight];
+        [h impactOccurred];
+    }
+    if (gIsSB) { HTPNPerform(a); return; }
+    // Trong app: nho SpringBoard lam
+    static int tok = -1;
+    if (tok < 0) notify_register_check(kHTPNNotifyAction, &tok);
+    if (tok >= 0) notify_set_state(tok, (uint64_t)a);
+    notify_post(kHTPNNotifyAction);
+}
+
+@interface HTPNGestureTarget : NSObject
+@property (nonatomic, weak) UIView *sb;
+@property (nonatomic, strong) UITapGestureRecognizer *tap, *dbl;
+@property (nonatomic, strong) UILongPressGestureRecognizer *hold;
+@property (nonatomic, strong) UISwipeGestureRecognizer *swL, *swR;
+@end
+
+@implementation HTPNGestureTarget
+- (BOOL)leftSide:(UIGestureRecognizer *)g {
+    return [g locationInView:self.sb].x < self.sb.bounds.size.width / 2;
+}
+- (void)onTap:(UITapGestureRecognizer *)g {
+    if (g.state != UIGestureRecognizerStateEnded) return;
+    // Uu tien cham trung o
+    CGPoint pt = [g locationInView:self.sb];
+    for (int side = 0; side < 2; side++) {
+        HTPNBarView *bar = objc_getAssociatedObject(self.sb, side ? &kRightKey : &kLeftKey);
+        if (!bar || bar.hidden) continue;
+        for (NSUInteger i = 0; i < bar.pills.count; i++) {
+            HTPNPill *p = bar.pills[i];
+            CGRect f = CGRectInset([p convertRect:p.bounds toView:self.sb], -3, -3);
+            uint64_t act = gS[S_GPILL0 + side * 3 + i];
+            if (act && CGRectContainsPoint(f, pt)) { HTPNDispatch((NSInteger)act); return; }
+        }
+    }
+    HTPNDispatch((NSInteger)gS[[self leftSide:g] ? S_GL_TAP : S_GR_TAP]);
+}
+- (void)onDouble:(UITapGestureRecognizer *)g {
+    if (g.state == UIGestureRecognizerStateEnded) HTPNDispatch((NSInteger)gS[[self leftSide:g] ? S_GL_DBL : S_GR_DBL]);
+}
+- (void)onHold:(UILongPressGestureRecognizer *)g {
+    if (g.state == UIGestureRecognizerStateBegan) HTPNDispatch((NSInteger)gS[[self leftSide:g] ? S_GL_LONG : S_GR_LONG]);
+}
+- (void)onSwipe:(UISwipeGestureRecognizer *)g {
+    if (g.state != UIGestureRecognizerStateEnded) return;
+    BOOL left = [self leftSide:g];
+    BOOL toLeft = g.direction == UISwipeGestureRecognizerDirectionLeft;
+    HTPNDispatch((NSInteger)gS[left ? (toLeft ? S_GL_SWL : S_GL_SWR) : (toLeft ? S_GR_SWL : S_GR_SWR)]);
+}
+@end
+
+static char kGestKey;
+
+// Gan cu chi vao status bar (khong chan cac thao tac goc cua iOS)
+static void HTPNInstallGestures(UIView *sb) {
+    BOOL on = gS[S_GESTON] && !HTPNIsCC(sb) && sb.bounds.size.height >= 44;
+    HTPNGestureTarget *t = objc_getAssociatedObject(sb, &kGestKey);
+    if (!t) {
+        if (!on) return;
+        t = [HTPNGestureTarget new];
+        t.sb = sb;
+        t.dbl = [[UITapGestureRecognizer alloc] initWithTarget:t action:@selector(onDouble:)];
+        t.dbl.numberOfTapsRequired = 2;
+        t.tap = [[UITapGestureRecognizer alloc] initWithTarget:t action:@selector(onTap:)];
+        [t.tap requireGestureRecognizerToFail:t.dbl];
+        t.hold = [[UILongPressGestureRecognizer alloc] initWithTarget:t action:@selector(onHold:)];
+        t.hold.minimumPressDuration = 0.5;
+        t.swL = [[UISwipeGestureRecognizer alloc] initWithTarget:t action:@selector(onSwipe:)];
+        t.swL.direction = UISwipeGestureRecognizerDirectionLeft;
+        t.swR = [[UISwipeGestureRecognizer alloc] initWithTarget:t action:@selector(onSwipe:)];
+        t.swR.direction = UISwipeGestureRecognizerDirectionRight;
+        for (UIGestureRecognizer *g in @[t.dbl, t.tap, t.hold, t.swL, t.swR]) {
+            g.cancelsTouchesInView = NO;
+            g.delaysTouchesBegan = NO;
+            g.delaysTouchesEnded = NO;
+            [sb addGestureRecognizer:g];
+        }
+        objc_setAssociatedObject(sb, &kGestKey, t, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    BOOL anyPill = NO;
+    for (int i = 0; i < 6; i++) if (gS[S_GPILL0 + i]) anyPill = YES;
+    // Cu chi nao khong gan hanh dong thi tat, de khong lam cham / chan thao tac goc
+    t.tap.enabled  = on && (gS[S_GL_TAP] || gS[S_GR_TAP] || anyPill);
+    t.dbl.enabled  = on && (gS[S_GL_DBL] || gS[S_GR_DBL]);
+    t.hold.enabled = on && (gS[S_GL_LONG] || gS[S_GR_LONG]);
+    t.swL.enabled  = on && (gS[S_GL_SWL] || gS[S_GR_SWL]);
+    t.swR.enabled  = on && (gS[S_GL_SWR] || gS[S_GR_SWR]);
+    if (on) sb.userInteractionEnabled = YES;
 }
 
 #pragma mark - Hook
@@ -1379,6 +1678,13 @@ static void HTPNHookSetActive(id self, SEL _cmd, NSInteger n) {
                 HTPNReadAll();
                 gLastStorageScan = 0;
                 if (!gScreenOff) HTPNStartTimers();
+            });
+            // Hanh dong cu chi gui tu app
+            int t5 = 0;
+            notify_register_dispatch(kHTPNNotifyAction, &t5, dispatch_get_main_queue(), ^(int t) {
+                uint64_t a = 0;
+                notify_get_state(t, &a);
+                HTPNPerform((NSInteger)a);
             });
             notify_register_dispatch("com.apple.springboard.hasBlankedScreen", &t4, dispatch_get_main_queue(), ^(int t) {
                 uint64_t s = 0;

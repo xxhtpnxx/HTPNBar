@@ -154,6 +154,22 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>detail</key>
+			<string>HTPNSubController</string>
+			<key>isController</key>
+			<true/>
+			<key>label</key>
+			<string>Cử chỉ</string>
+			<key>plist</key>
+			<string>Gestures</string>
+			<key>sf</key>
+			<string>hand.tap.fill</string>
+			<key>tint</key>
+			<string>#D85A30</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
 			<string>Đa số thay đổi áp dụng ngay. Khi tắt tweak, đổi phông giờ về Hệ thống hoặc đổi kiểu pin về icon iOS, hãy respring để iOS trả lại giao diện gốc.</string>
