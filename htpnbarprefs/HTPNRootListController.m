@@ -5,6 +5,8 @@
 #import <objc/message.h>
 #include <spawn.h>
 #import "../HTPNShared.h"
+#define HTPN_GLYPH_CLASS HTPNPrefsBatteryGlyph
+#import "../HTPNBatteryGlyph.h"
 
 #pragma mark - Tien ich
 
@@ -126,6 +128,34 @@ static id HTPNRead(NSString *key) {
 }
 
 #define kSavedSetsKey @"savedColorSets"
+#define kProfilesKey @"savedProfiles"
+
+static NSDictionary *HTPNProfiles(void) {
+    id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)kProfilesKey, kHTPNDomain));
+    return [v isKindOfClass:NSDictionary.class] ? v : @{};
+}
+
+// Chup lai moi cai dat dang co (chi nhung muc da tung chinh, con lai la mac dinh)
+static NSDictionary *HTPNSnapshotAll(void) {
+    NSMutableDictionary *d = [NSMutableDictionary dictionary];
+    for (int i = 0; i < S_PREF_COUNT; i++) {
+        id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)kHTPNKeys[i], kHTPNDomain));
+        if (v) d[kHTPNKeys[i]] = v;
+    }
+    return d;
+}
+
+// Ap dung mau: xoa het cai dat hien tai roi dat lai theo mau
+static void HTPNApplySnapshot(NSDictionary *snap) {
+    NSMutableArray *keys = [NSMutableArray array];
+    for (int i = 0; i < S_PREF_COUNT; i++) [keys addObject:kHTPNKeys[i]];
+    CFPreferencesSetMultiple(NULL, (__bridge CFArrayRef)keys, kHTPNDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+    for (NSString *k in snap)
+        CFPreferencesSetAppValue((__bridge CFStringRef)k, (__bridge CFPropertyListRef)snap[k], kHTPNDomain);
+    CFPreferencesAppSynchronize(kHTPNDomain);
+    HTPNPublishPrefs();
+    notify_post(kHTPNNotifyPrefs);
+}
 
 static NSDictionary *HTPNSavedSets(void) {
     id v = HTPNRead(kSavedSetsKey);
@@ -593,9 +623,20 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 #pragma mark - Lop chung
 
 @interface HTPNBaseController : PSListController
+- (PSSpecifier *)buttonNamed:(NSString *)name action:(SEL)action props:(NSDictionary *)props;
 @end
 
 @implementation HTPNBaseController
+
+- (PSSpecifier *)buttonNamed:(NSString *)name action:(SEL)action props:(NSDictionary *)props {
+    PSSpecifier *sp = [PSSpecifier preferenceSpecifierNamed:name target:self set:NULL get:NULL detail:Nil cell:PSButtonCell edit:Nil];
+    if ([sp respondsToSelector:@selector(setButtonAction:)])
+        ((void (*)(id, SEL, SEL))objc_msgSend)(sp, @selector(setButtonAction:), action);
+    [sp setProperty:NSStringFromSelector(action) forKey:@"action"];
+    for (NSString *k in props) [sp setProperty:props[k] forKey:k];
+    return sp;
+}
+
 
 - (id)readPreferenceValue:(PSSpecifier *)spec {
     NSString *key = [spec propertyForKey:@"key"];
@@ -684,13 +725,9 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     [self reloadSpecifiers];
 }
 
+// Ve mac dinh nhung GIU bo mau va mau cai dat da luu
 - (void)resetAll {
-    CFArrayRef keys = CFPreferencesCopyKeyList(kHTPNDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
-    if (keys) {
-        CFPreferencesSetMultiple(NULL, keys, kHTPNDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
-        CFRelease(keys);
-    }
-    HTPNSave(@{});
+    HTPNApplySnapshot(@{});
     [self reloadSpecifiers];
 }
 
@@ -726,15 +763,6 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
         _specifiers = specs;
     }
     return _specifiers;
-}
-
-- (PSSpecifier *)buttonNamed:(NSString *)name action:(SEL)action props:(NSDictionary *)props {
-    PSSpecifier *sp = [PSSpecifier preferenceSpecifierNamed:name target:self set:NULL get:NULL detail:Nil cell:PSButtonCell edit:Nil];
-    if ([sp respondsToSelector:@selector(setButtonAction:)])
-        ((void (*)(id, SEL, SEL))objc_msgSend)(sp, @selector(setButtonAction:), action);
-    [sp setProperty:NSStringFromSelector(action) forKey:@"action"];
-    for (NSString *k in props) [sp setProperty:props[k] forKey:k];
-    return sp;
 }
 
 - (void)saveCurrentSet:(PSSpecifier *)spec {
@@ -790,6 +818,132 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 }
 @end
 
+#pragma mark - Chon kieu pin co hinh xem truoc
+
+@interface HTPNBatteryPicker : HTPNBaseController
+@end
+
+@implementation HTPNBatteryPicker
+
+- (NSArray *)specifiers {
+    if (!_specifiers) {
+        NSMutableArray *a = [NSMutableArray array];
+        PSSpecifier *g = [PSSpecifier groupSpecifierWithName:@"Chọn kiểu pin"];
+        [g setProperty:@"Mỗi dòng xem trước ở mức 15% và 85%, theo màu pin và màu viền đang dùng. Khi đang sạc sẽ có thêm ⚡." forKey:@"footerText"];
+        [a addObject:g];
+        NSArray *names = [HTPNPrefsBatteryGlyph styleNames];
+        for (NSInteger i = 0; i < (NSInteger)names.count; i++) {
+            PSSpecifier *sp = [PSSpecifier preferenceSpecifierNamed:names[i] target:self set:NULL get:NULL detail:Nil cell:PSButtonCell edit:Nil];
+            if ([sp respondsToSelector:@selector(setButtonAction:)])
+                ((void (*)(id, SEL, SEL))objc_msgSend)(sp, @selector(setButtonAction:), @selector(selectStyle:));
+            [sp setProperty:@"selectStyle:" forKey:@"action"];
+            [sp setProperty:@(i) forKey:@"styleIndex"];
+            [a addObject:sp];
+        }
+        _specifiers = a;
+    }
+    return _specifiers;
+}
+
+- (NSInteger)currentStyle {
+    id v = HTPNRead(@"batteryMode");
+    return [v respondsToSelector:@selector(integerValue)] ? [v integerValue] : 0;
+}
+
+- (UIColor *)colorForLevel:(CGFloat)lv {
+    id autoOn = HTPNRead(@"batteryAuto");
+    if ([autoOn respondsToSelector:@selector(boolValue)] && [autoOn boolValue]) {
+        if (lv <= 0.2) return HTPNColorFromHex(HTPNHexFor(@"batLow"));
+        if (lv <= 0.5) return HTPNColorFromHex(HTPNHexFor(@"batMid"));
+        return HTPNColorFromHex(HTPNHexFor(@"batHigh"));
+    }
+    return HTPNColorFromHex(HTPNHexFor(@"batteryColor"));
+}
+
+// Anh xem truoc: 2 muc pin tren nen toi giong thanh trang thai
+- (UIImage *)previewForStyle:(NSInteger)st {
+    const CGFloat k = 1.5, H = 34, gap = 14;
+    NSArray *levels = @[@0.15, @0.85];
+    UIFont *pf = [UIFont monospacedDigitSystemFontOfSize:13 * k * 0.8 weight:UIFontWeightSemibold];
+    BOOL inside = [HTPNPrefsBatteryGlyph textInsideStyle:st];
+    CGSize gs = [HTPNPrefsBatteryGlyph sizeForStyle:st];
+    if (st == 1) gs = CGSizeMake(27, 13);
+    CGFloat unitW = 0;
+    for (NSNumber *n in levels) {
+        CGFloat w = (st >= 1 ? gs.width * k : 0);
+        if (!inside && st != 1) w += (st >= 2 ? 4 : 0) + [[NSString stringWithFormat:@"%d%%", (int)lround(n.doubleValue * 100)] sizeWithAttributes:@{NSFontAttributeName: pf}].width;
+        unitW = MAX(unitW, w);
+    }
+    CGSize size = CGSizeMake(16 + unitW * 2 + gap, H);
+    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:size];
+    return [r imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [[UIColor colorWithWhite:0.1 alpha:1] setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height) cornerRadius:8] fill];
+        CGFloat x = 8;
+        for (NSNumber *n in levels) {
+            CGFloat lv = n.doubleValue;
+            UIColor *c = [self colorForLevel:lv];
+            CGFloat ux = x;
+            if (st == 1) {
+                UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightRegular];
+                UIImage *img = [[UIImage systemImageNamed:lv < 0.5 ? @"battery.25" : @"battery.100" withConfiguration:cfg] imageWithTintColor:c renderingMode:UIImageRenderingModeAlwaysOriginal];
+                [img drawInRect:CGRectMake(ux, (H - img.size.height) / 2, img.size.width, img.size.height)];
+            } else if (st >= 2) {
+                HTPNPrefsBatteryGlyph *g = [[HTPNPrefsBatteryGlyph alloc] initWithFrame:CGRectMake(0, 0, gs.width, gs.height)];
+                g.style = st;
+                g.level = lv;
+                g.color = c;
+                g.borderColor = HTPNColorFromHex(HTPNHexFor(@"batBorder"));
+                g.textColor = st == 6 ? c : HTPNColorFromHex(HTPNHexFor(@"textColor"));
+                g.font = [UIFont boldSystemFontOfSize:9];
+                CGContextSaveGState(ctx.CGContext);
+                CGContextTranslateCTM(ctx.CGContext, ux, (H - gs.height * k) / 2);
+                CGContextScaleCTM(ctx.CGContext, k, k);
+                [g drawRect:g.bounds];
+                CGContextRestoreGState(ctx.CGContext);
+                ux += gs.width * k + 4;
+            }
+            if (!inside && st != 1) {
+                NSString *t = [NSString stringWithFormat:@"%d%%", (int)lround(lv * 100)];
+                NSDictionary *at = @{NSFontAttributeName: pf, NSForegroundColorAttributeName: c};
+                CGSize ts = [t sizeWithAttributes:at];
+                [t drawAtPoint:CGPointMake(ux, (H - ts.height) / 2) withAttributes:at];
+            }
+            x += unitW + gap;
+        }
+    }];
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
+    UITableViewCell *cell = [super tableView:tv cellForRowAtIndexPath:ip];
+    PSSpecifier *spec = [self specifierAtIndex:[self indexForIndexPath:ip]];
+    NSNumber *idx = [spec propertyForKey:@"styleIndex"];
+    if (idx) {
+        cell.imageView.image = [self previewForStyle:idx.integerValue];
+        cell.accessoryView = nil;
+        cell.accessoryType = idx.integerValue == [self currentStyle] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+        cell.textLabel.textColor = UIColor.labelColor;
+        cell.textLabel.numberOfLines = 2;
+        cell.textLabel.font = [UIFont systemFontOfSize:15];
+    }
+    return cell;
+}
+
+- (CGFloat)tableView:(UITableView *)tv heightForRowAtIndexPath:(NSIndexPath *)ip {
+    PSSpecifier *spec = [self specifierAtIndex:[self indexForIndexPath:ip]];
+    if ([spec propertyForKey:@"styleIndex"]) return 56;
+    return [super tableView:tv heightForRowAtIndexPath:ip];
+}
+
+- (void)selectStyle:(PSSpecifier *)spec {
+    NSNumber *idx = [spec propertyForKey:@"styleIndex"];
+    if (!idx) return;
+    HTPNSave(@{@"batteryMode": idx});
+    [self reloadSpecifiers];
+}
+
+@end
+
 #pragma mark - Trang chinh
 
 @interface HTPNRootListController : HTPNBaseController
@@ -798,8 +952,69 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 @implementation HTPNRootListController
 
 - (NSArray *)specifiers {
-    if (!_specifiers) _specifiers = [self loadSpecifiersFromPlistName:@"Root" target:self];
+    if (!_specifiers) {
+        NSMutableArray *specs = [[self loadSpecifiersFromPlistName:@"Root" target:self] mutableCopy];
+        // "Mau cai dat cua toi" dat truoc nhom "Khac" (3 dong cuoi)
+        NSMutableArray *mine = [NSMutableArray array];
+        PSSpecifier *grp = [PSSpecifier groupSpecifierWithName:@"Mẫu cài đặt của tôi"];
+        [grp setProperty:@"Lưu toàn bộ cài đặt hiện tại (màu, kích thước, vị trí, phông, kiểu pin, biểu tượng…) thành một mẫu. Chạm vào mẫu để áp dụng, ghi đè hoặc xoá." forKey:@"footerText"];
+        [mine addObject:grp];
+        NSArray *names = [HTPNProfiles().allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+        for (NSString *n in names)
+            [mine addObject:[self buttonNamed:n action:@selector(profileTapped:) props:@{@"profileName": n, @"sf": @"square.stack.3d.up.fill", @"tint": @"#7F77DD"}]];
+        [mine addObject:[self buttonNamed:@"Lưu cài đặt hiện tại thành mẫu…" action:@selector(saveProfile:) props:@{@"sf": @"plus", @"tint": @"#1D9E75"}]];
+        NSUInteger at = specs.count >= 3 ? specs.count - 3 : specs.count;
+        [specs insertObjects:mine atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(at, mine.count)]];
+        _specifiers = specs;
+    }
     return _specifiers;
+}
+
+- (void)saveProfile:(PSSpecifier *)spec {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Lưu mẫu cài đặt" message:@"Đặt tên cho mẫu"
+                                                        preferredStyle:UIAlertControllerStyleAlert];
+    [a addTextFieldWithConfigurationHandler:^(UITextField *tf) {
+        tf.text = [NSString stringWithFormat:@"Mẫu %lu", (unsigned long)HTPNProfiles().count + 1];
+        tf.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    __weak typeof(self) ws = self;
+    [a addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Lưu" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        NSString *name = [a.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (name.length == 0) return;
+        NSMutableDictionary *all = [HTPNProfiles() mutableCopy];
+        all[name] = HTPNSnapshotAll();
+        HTPNSave(@{kProfilesKey: all});
+        [ws reloadSpecifiers];
+    }]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+
+- (void)profileTapped:(PSSpecifier *)spec {
+    NSString *name = [spec propertyForKey:@"profileName"];
+    NSDictionary *snap = HTPNProfiles()[name];
+    if (!snap) return;
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:name message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) ws = self;
+    [a addAction:[UIAlertAction actionWithTitle:@"Áp dụng mẫu này" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        HTPNApplySnapshot(snap);
+        [ws reloadSpecifiers];
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Ghi đè bằng cài đặt hiện tại" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        NSMutableDictionary *all = [HTPNProfiles() mutableCopy];
+        all[name] = HTPNSnapshotAll();
+        HTPNSave(@{kProfilesKey: all});
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Xoá mẫu" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+        NSMutableDictionary *all = [HTPNProfiles() mutableCopy];
+        [all removeObjectForKey:name];
+        HTPNSave(@{kProfilesKey: all});
+        [ws reloadSpecifiers];
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
+    a.popoverPresentationController.sourceView = self.view;
+    a.popoverPresentationController.sourceRect = CGRectMake(self.view.bounds.size.width / 2, self.view.bounds.size.height / 2, 1, 1);
+    [self presentViewController:a animated:YES completion:nil];
 }
 
 - (UIView *)headerView {

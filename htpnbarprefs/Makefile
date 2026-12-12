@@ -4,7 +4,7 @@ ARCHS = arm64 arm64e
 include $(THEOS)/makefiles/common.mk
 
 BUNDLE_NAME = HTPNBarPrefs
-HTPNBarPrefs_FILES = HTPNRootListController.m
+HTPNBarPrefs_FILES = HTPNRootListController.m HTPNBatteryGlyphPrefs.m
 HTPNBarPrefs_FRAMEWORKS = UIKit
 HTPNBarPrefs_PRIVATE_FRAMEWORKS = Preferences
 HTPNBarPrefs_INSTALL_PATH = /Library/PreferenceBundles

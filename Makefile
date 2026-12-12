@@ -6,7 +6,7 @@ INSTALL_TARGET_PROCESSES = SpringBoard
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = HTPNBar
-HTPNBar_FILES = Tweak.x Lunar.c
+HTPNBar_FILES = Tweak.x Lunar.c HTPNBatteryGlyph.m
 HTPNBar_CFLAGS = -fobjc-arc
 HTPNBar_FRAMEWORKS = UIKit IOKit
 

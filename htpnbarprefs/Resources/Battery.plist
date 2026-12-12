@@ -302,61 +302,25 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Kiểu có "% trong" hiện số ngay trong icon. Các kiểu khác hiện % bên cạnh. Khi đang sạc có thêm ⚡.</string>
+			<string>22 kiểu, có hình xem trước theo màu đang dùng.</string>
 			<key>label</key>
 			<string>Kiểu pin</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSLinkListCell</string>
-			<key>default</key>
-			<integer>0</integer>
+			<string>PSLinkCell</string>
 			<key>detail</key>
-			<string>PSListItemsController</string>
+			<string>HTPNBatteryPicker</string>
+			<key>isController</key>
+			<true/>
 			<key>key</key>
 			<string>batteryMode</string>
 			<key>label</key>
-			<string>Kiểu hiển thị</string>
-			<key>validTitles</key>
-			<array>
-				<string>Chỉ %</string>
-				<string>Icon gốc iOS</string>
-				<string>Ngang · viền</string>
-				<string>Ngang · % trong</string>
-				<string>Dọc · viền</string>
-				<string>Dọc · mảnh</string>
-				<string>Vòng tròn · % trong</string>
-				<string>Ngang · bo tròn đặc</string>
-				<string>Ngang · 5 vạch</string>
-				<string>Ngang · 10 vạch nhỏ</string>
-				<string>Dọc · 4 vạch</string>
-				<string>Vòng tròn mảnh</string>
-				<string>Nửa vòng (đồng hồ)</string>
-				<string>Chấm tròn đầy dần</string>
-				<string>Thanh mảnh</string>
-				<string>Trái tim</string>
-				<string>Tia sét</string>
-			</array>
-			<key>validValues</key>
-			<array>
-				<integer>0</integer>
-				<integer>1</integer>
-				<integer>2</integer>
-				<integer>3</integer>
-				<integer>4</integer>
-				<integer>5</integer>
-				<integer>6</integer>
-				<integer>7</integer>
-				<integer>8</integer>
-				<integer>9</integer>
-				<integer>10</integer>
-				<integer>11</integer>
-				<integer>12</integer>
-				<integer>13</integer>
-				<integer>14</integer>
-				<integer>15</integer>
-				<integer>16</integer>
-			</array>
+			<string>Chọn kiểu pin (có xem trước)</string>
+			<key>sf</key>
+			<string>battery.75</string>
+			<key>tint</key>
+			<string>#1D9E75</string>
 		</dict>
 	</array>
 	<key>title</key>
