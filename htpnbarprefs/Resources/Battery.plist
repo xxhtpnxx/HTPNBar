@@ -104,6 +104,46 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
+			<string>Cỡ chữ để 0 thì giữ cỡ của iOS. Màu chữ ở nhóm Màu phía trên, vị trí ở mục Vị trí lên / xuống.</string>
+			<key>label</key>
+			<string>Chữ 5G / LTE</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>netHide</string>
+			<key>label</key>
+			<string>Ẩn chữ 5G / LTE</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>5</integer>
+			<key>key</key>
+			<string>netSize</string>
+			<key>label</key>
+			<string>Cỡ chữ 5G</string>
+			<key>max</key>
+			<integer>24</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>step</key>
+			<integer>1</integer>
+			<key>suffix</key>
+			<string> pt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
 			<string>Vạch chưa có sóng sẽ hiện mờ. Khi bật, tweak tự vẽ cột sóng theo đúng số vạch iOS báo.</string>
 			<key>label</key>
 			<string>Cột sóng · mỗi vạch một màu</string>

@@ -28,7 +28,7 @@ static uint64_t gS[S_COUNT];
 static BOOL gIsSB = NO;
 static NSHashTable *gBars = nil;
 static NSHashTable *gStatusBars = nil;
-static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey;
+static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIconsSigKey, kTimeKey, kShiftKey, kWeekdayKey, kSigGlyphKey, kSepKey, kSigSetKey;
 
 #define ON (gS[S_ENABLED] != 0)
 #define INFO          gS[S_INFO]
@@ -1050,8 +1050,17 @@ static void HTPNUpdateSignalGlyph(UIView *v) {
         objc_setAssociatedObject(v, &kSigGlyphKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (g.superview != sb) [sb addSubview:g];
-    // Kiem tra an/hien TRUOC khi tu lam mo view goc (alpha cua view = opacity cua layer)
-    BOOL visible = !v.hidden && v.window && v.superview && v.superview.alpha > 0.01;
+    NSHashTable *set = objc_getAssociatedObject(sb, &kSigSetKey);
+    if (!set) {
+        set = [NSHashTable weakObjectsHashTable];
+        objc_setAssociatedObject(sb, &kSigSetKey, set, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    [set addObject:g];
+    // Kiem tra an/hien qua MOI lop cha toi status bar (iOS an Wi-Fi / song o lop cha phia tren).
+    // Bo qua opacity cua chinh view nay vi minh tu lam mo no.
+    BOOL visible = !v.hidden && v.window != nil;
+    for (UIView *p = v.superview; visible && p && p != sb; p = p.superview)
+        if (p.hidden || p.alpha < 0.01) visible = NO;
     if (v.layer.opacity != 0) v.layer.opacity = 0;
     g.hidden = !visible;
     g.wifi = wifi;
@@ -1091,6 +1100,10 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
             if (HTPNIsNetType(l.text)) {
                 UIColor *c = HTPNPaint(S_NET, l.bounds.size);
                 if (![l.textColor isEqual:c]) l.textColor = c;
+                float want = gS[S_NETHIDE] ? 0 : 1;
+                if (l.layer.opacity != want) l.layer.opacity = want;
+                if (gS[S_NETSIZE] > 0 && fabs(l.font.pointSize - MIN(24, (CGFloat)gS[S_NETSIZE])) > 0.01)
+                    l.font = [l.font fontWithSize:MIN(24, (CGFloat)gS[S_NETSIZE])];
                 HTPNShift(v, -dx + HTPNOffXK(scr, OFF_NET), HTPNOffK(scr, OFF_NET));
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
                 HTPNShift(v, tdx + HTPNOffXK(scr, OFF_TIME), HTPNOffK(scr, OFF_TIME));
@@ -1286,6 +1299,7 @@ static void HTPNLayoutStatusBar(UIView *sb) {
     CGFloat shift = HTPNUpdateBattery(sb);
     objc_setAssociatedObject(sb, &kShiftKey, @(shift), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     CGFloat tdx = HTPNUpdateWeekday(sb, scr);
+    for (UIView *g in [objc_getAssociatedObject(sb, &kSigSetKey) allObjects]) g.hidden = YES;
     if (SBON(sb)) HTPNWalk(sb, shift, scr, tdx);
     HTPNUpdateSpeedLabel(sb);
     HTPNUpdateIcons(sb);
@@ -1338,6 +1352,8 @@ static void HTPNRefreshSpeed(void) {
 - (void)setFont:(UIFont *)f {
     if (ON && HTPN_TIME_CUSTOM && f && objc_getAssociatedObject(self, &kTimeKey))
         f = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(f.pointSize), gS[S_TIMEWEIGHT]);
+    else if (ON && f && gS[S_NETSIZE] > 0 && HTPNIsNetType([self text]))
+        f = [f fontWithSize:MIN(24, (CGFloat)gS[S_NETSIZE])];
     %orig(f);
 }
 %end
