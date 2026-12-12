@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -25,8 +28,21 @@ jobs:
       - name: Build rootless .deb
         run: gmake package FINALPACKAGE=1
 
-      - name: Tải file .deb lên
-        uses: actions/upload-artifact@v4
+      - name: Đặt tên file .deb
+        run: |
+          DEB=$(ls packages/*.deb | head -1)
+          VER=$(grep '^Version:' control | cut -d' ' -f2)
+          cp "$DEB" HTPNBar.deb
+          cp "$DEB" "HTPNBar_${VER}.deb"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - name: Đăng file .deb lên Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: HTPNBar-deb
-          path: packages/*.deb
+          tag_name: v${{ env.VER }}-b${{ github.run_number }}
+          name: HTPNBar ${{ env.VER }} (bản build ${{ github.run_number }})
+          body: "Tải thẳng file .deb bên dưới, mở bằng Filza hoặc Sileo để cài."
+          files: |
+            HTPNBar.deb
+            HTPNBar_${{ env.VER }}.deb
+          make_latest: true

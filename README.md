@@ -20,4 +20,4 @@ Tweak thanh trạng thái cho iOS 15–16 (rootless, Dopamine).
 make package FINALPACKAGE=1
 ```
 
-Hoặc vào tab **Actions** trên GitHub, mở lần build mới nhất và tải file `.deb` ở mục Artifacts.
+Tải bản mới nhất (file .deb): https://github.com/xxhtpnxx/HTPNBar/releases/latest/download/HTPNBar.deb
