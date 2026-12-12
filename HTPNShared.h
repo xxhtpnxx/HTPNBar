@@ -42,6 +42,7 @@ enum {
     S_SEPSIZE,                                   // co dau | (0 = bang co gio)
     S_SPDPILLTEXT, S_SPDSPLIT, S_SPDDOWN, S_SPDUP, // mau toc do trong o 3; mau rieng xuong / len
     S_SPDSIZE, S_WDSIZE, S_TIMESIZE,             // co chu toc do / thu / gio (0 = tu dong)
+    S_HIDECARRIER,                               // an ten nha mang o man hinh khoa
     S_ICSPLIT, S_ICC0, S_ICC1, S_ICC2, S_ICC3, S_ICC4, S_ICC5, S_ICC6, S_ICC7,   // mau rieng tung bieu tuong
     S_OFFX_FIRST, S_OFFX_LAST = S_OFFX_FIRST + 3 * OFF_COUNT - 1,  // trai/phai, cung thu tu nhu len/xuong
     S_PREF_COUNT,
@@ -79,6 +80,7 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"offBarMode", @"offBarAlpha", @"sepSize",
     @"speedPillText", @"speedSplit", @"speedDown", @"speedUp",
     @"speedSize", @"weekdaySize", @"timeSize",
+    @"hideCarrier",
     @"iconSplit", @"icRotationColor", @"icBluetoothColor", @"icLocationColor", @"icAlarmColor",
     @"icFocusColor", @"icAirplaneColor", @"icVPNColor", @"icLowPowerColor",
     @"homeWeekdayX", @"homeTimeX", @"homeSepX", @"homeSpeedX", @"homeSignalX", @"homeWifiX", @"homeNetX", @"homeBatteryX", @"homePctX", @"homeIconsX", @"homePill1X", @"homePill2X", @"homePill3X", @"homePill4X", @"homePill5X", @"homePill6X",
@@ -114,6 +116,7 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0, 30, 0,
     0xFFFFFF, 0, 0x5DCAA5, 0xF09595,
     0, 0, 0,
+    1,
     0, 0xFAC775, 0x378ADD, 0x5DCAA5, 0xEF9F27, 0x7F77DD, 0xF09595, 0x85B7EB, 0xFFCC00,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,

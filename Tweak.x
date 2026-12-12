@@ -49,6 +49,17 @@ static int HTPNScreenOf(UIView *v) {
     }
     return 0;
 }
+// Thanh trang thai trong Trung tam dieu khien: bo cuc khac -> de nguyen nhu iOS
+static BOOL HTPNIsCC(UIView *v) {
+    if (!gIsSB || !v) return NO;
+    for (UIView *p = v; p; p = p.superview) {
+        NSString *n = NSStringFromClass(p.class);
+        if ([n hasPrefix:@"CCUI"] || [n containsString:@"ControlCenter"]) return YES;
+    }
+    return NO;
+}
+#define SBON(sb) (ON && !HTPNIsCC(sb))
+
 // Do lech len/xuong (buoc 0.1 diem) cua mot phan tren mot man hinh
 static CGFloat HTPNOffK(int screen, int kind) {
     return (CGFloat)((long long)gS[S_OFF_FIRST + screen * OFF_COUNT + kind] - kHTPNBias) / 10.0;
@@ -581,7 +592,7 @@ static UIColor *HTPNBatteryColor(void) {
     UIView *sb = self.superview;
     if (!sb) return;
     CGRect b = sb.bounds;
-    self.hidden = !ON || b.size.height < 44;
+    self.hidden = !SBON(sb) || b.size.height < 44;
     if (self.hidden) return;
     CGFloat w = self.frame.size.width;
     CGFloat h = self.pillHeight > 0 ? self.pillHeight : 14;
@@ -925,7 +936,7 @@ static void HTPNUpdateIcons(UIView *sb) {
         [sb addSubview:box];
         objc_setAssociatedObject(sb, &kIconsKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    BOOL show = ON && gS[S_ICONS_ON] && sb.bounds.size.height >= 44;
+    BOOL show = SBON(sb) && gS[S_ICONS_ON] && sb.bounds.size.height >= 44;
     box.hidden = !show;
     if (!show) return;
 
@@ -987,7 +998,9 @@ static UILabel *HTPNAssocLabel(UIView *sb, void *key) {
 
 static void HTPNStyleBattery(UIView *bv) {
     if (!bv || !HTPNInStatusBar(bv)) return;
-    if (!ON) { bv.layer.opacity = 1; return; }
+    UIView *owner = bv.superview;
+    while (owner && ![owner isKindOfClass:objc_getClass("_UIStatusBar")]) owner = owner.superview;
+    if (!SBON(owner)) { if (bv.layer.opacity != 1) bv.layer.opacity = 1; return; }
     if (gS[S_BATMODE] != 1) {                     // moi kieu tru "icon iOS" deu an icon goc
         if (bv.layer.opacity != 0) bv.layer.opacity = 0;
         return;
@@ -1026,7 +1039,7 @@ static void HTPNUpdateSignalGlyph(UIView *v) {
     UIView *sb = HTPNStatusBarOf(v);
     HTPNSignalGlyph *g = objc_getAssociatedObject(v, &kSigGlyphKey);
     BOOL wifi = HTPNIsWifiView(v);
-    BOOL perBar = ON && sb && gS[wifi ? S_WIFIBARS : S_SIGBARS];
+    BOOL perBar = sb && SBON(sb) && gS[wifi ? S_WIFIBARS : S_SIGBARS];
     if (!perBar) {
         if (g) g.hidden = YES;
         if (v.layer.opacity == 0) v.layer.opacity = 1;
@@ -1085,6 +1098,10 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                     UIColor *c = HTPNColor(gS[S_TIMECOLOR]);
                     if (![l.textColor isEqual:c]) l.textColor = c;
                 }
+            } else if (scr == 1) {
+                // Man hinh khoa: chu con lai thuong la ten nha mang (Viettel...)
+                float want = gS[S_HIDECARRIER] ? 0 : 1;
+                if (l.layer.opacity != want) l.layer.opacity = want;
                 if (HTPN_TIME_CUSTOM) {
                     UIFont *t = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(l.font.pointSize), gS[S_TIMEWEIGHT]);
                     if (![l.font.fontName isEqual:t.fontName] || fabs(l.font.pointSize - t.pointSize) > 0.01) l.font = t;
@@ -1111,7 +1128,7 @@ static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
     UILabel *l = HTPNAssocLabel(sb, &kWeekdayKey);
     UILabel *sep = HTPNAssocLabel(sb, &kSepKey);
     UIView *tv = HTPNFindTime(sb);
-    BOOL show = ON && gS[S_WEEKDAY] && HTPNTimeVisible(tv) && sb.bounds.size.height >= 44;
+    BOOL show = SBON(sb) && gS[S_WEEKDAY] && HTPNTimeVisible(tv) && sb.bounds.size.height >= 44;
     BOOL showSep = show && gS[S_SEPON];
     l.hidden = !show;
     sep.hidden = !showSep;
@@ -1142,7 +1159,7 @@ static CGFloat HTPNUpdateWeekday(UIView *sb, int scr) {
 
 static void HTPNUpdateSpeedLabel(UIView *sb) {
     UILabel *l = HTPNAssocLabel(sb, &kSpeedKey);
-    BOOL show = ON && gS[S_SPDPOS] == 1 && sb.bounds.size.height >= 44;
+    BOOL show = SBON(sb) && gS[S_SPDPOS] == 1 && sb.bounds.size.height >= 44;
     l.hidden = !show;
     if (!show) return;
     CGFloat spSize = gS[S_SPDSIZE] > 0 ? MIN(24, (CGFloat)gS[S_SPDSIZE]) : MAX(8, HTPNClamp(gS[S_FONTSIZE], 7, 16) - 1);
@@ -1154,13 +1171,20 @@ static void HTPNUpdateSpeedLabel(UIView *sb) {
     else l.textColor = HTPNPaint(S_SPDCOLOR, s);
     // Dat chinh giua phia tren gio de khong bi goc man hinh cat
     UIView *tv = HTPNFindTime(sb);
-    CGFloat cx = 60, top = 14;
+    CGFloat y;
+    CGFloat cx = 60;
     if (HTPNTimeVisible(tv)) {
         CGRect r = HTPNRawRect(tv, sb);
         cx = CGRectGetMidX(r);
-        top = CGRectGetMinY(r);
+        y = MAX(0, CGRectGetMinY(r) - s.height + 1);
+    } else {
+        // Khong co gio (man hinh khoa): dat giua khoang trong phia tren hang o ben trai
+        UIView *left = objc_getAssociatedObject(sb, &kLeftKey);
+        CGFloat bottom = left && !left.hidden ? CGRectGetMinY(left.frame) : sb.bounds.size.height - 16;
+        if (left && !left.hidden) cx = CGRectGetMidX(left.frame);
+        y = MAX(0, (bottom - s.height) / 2 + 4);
     }
-    CGFloat y = MAX(0, top - s.height + 1) + HTPNOffK(HTPNScreenOf(sb), OFF_SPEED);
+    y += HTPNOffK(HTPNScreenOf(sb), OFF_SPEED);
     l.frame = CGRectMake(MAX(4, cx - s.width / 2) + HTPNOffXK(HTPNScreenOf(sb), OFF_SPEED), y, s.width, s.height);
 }
 
@@ -1176,7 +1200,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
     UIView *bv = HTPNMainBattery(sb);
     float lv = UIDevice.currentDevice.batteryLevel;
     NSInteger mode = (NSInteger)gS[S_BATMODE];
-    if (!ON || mode == 1 || !bv || lv < 0) { l.hidden = YES; g.hidden = YES; return 0; }
+    if (!SBON(sb) || mode == 1 || !bv || lv < 0) { l.hidden = YES; g.hidden = YES; return 0; }
 
     BOOL autoColor = gS[S_BATAUTO] != 0;
     UIColor *c = HTPNBatteryColor();
@@ -1262,7 +1286,7 @@ static void HTPNLayoutStatusBar(UIView *sb) {
     CGFloat shift = HTPNUpdateBattery(sb);
     objc_setAssociatedObject(sb, &kShiftKey, @(shift), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     CGFloat tdx = HTPNUpdateWeekday(sb, scr);
-    if (ON) HTPNWalk(sb, shift, scr, tdx);
+    if (SBON(sb)) HTPNWalk(sb, shift, scr, tdx);
     HTPNUpdateSpeedLabel(sb);
     HTPNUpdateIcons(sb);
 }
