@@ -36,6 +36,41 @@ static NSDictionary *HTPNThemes(void) {
     };
 }
 
+static NSArray *HTPNGradKeys(void) {
+    return @[@"pill0", @"pill1", @"pill2", @"pill3", @"pill4", @"pill5",
+             @"textColor", @"signalColor", @"netColor", @"batteryColor", @"speedColor", @"iconColor"];
+}
+
+// Bo mau ket hop co san: moi muc la {mau chinh, mau thu hai}
+static NSDictionary *HTPNGradThemes(void) {
+    NSDictionary *(^make)(NSArray *, NSString *) = ^NSDictionary *(NSArray *pairs, NSString *text) {
+        NSMutableDictionary *d = [NSMutableDictionary dictionary];
+        NSArray *keys = HTPNGradKeys();
+        for (NSUInteger i = 0; i < keys.count && i < pairs.count; i++) {
+            d[keys[i]] = pairs[i][0];
+            d[[keys[i] stringByAppendingString:@"B"]] = pairs[i][1];
+            d[[keys[i] stringByAppendingString:@"G"]] = @YES;
+        }
+        d[@"textColor"] = text;
+        d[@"textColorG"] = @NO;
+        return d;
+    };
+    return @{
+        @"sunset": make(@[@[@"#FF5F6D", @"#FFC371"], @[@"#F857A6", @"#FF5858"], @[@"#FF8008", @"#FFC837"],
+                          @[@"#FF5F6D", @"#FFC371"], @[@"#F857A6", @"#FF5858"], @[@"#FF8008", @"#FFC837"],
+                          @[@"#FFFFFF", @"#FFFFFF"], @[@"#FF5F6D", @"#FFC371"], @[@"#F857A6", @"#FFC371"],
+                          @[@"#FF8008", @"#FFC837"], @[@"#FFC371", @"#FF5F6D"], @[@"#FFC371", @"#FF5F6D"]], @"#FFFFFF"),
+        @"ocean":  make(@[@[@"#2193B0", @"#6DD5ED"], @[@"#1D976C", @"#93F9B9"], @[@"#4776E6", @"#8E54E9"],
+                          @[@"#2193B0", @"#6DD5ED"], @[@"#1D976C", @"#93F9B9"], @[@"#4776E6", @"#8E54E9"],
+                          @[@"#FFFFFF", @"#FFFFFF"], @[@"#6DD5ED", @"#2193B0"], @[@"#93F9B9", @"#1D976C"],
+                          @[@"#6DD5ED", @"#8E54E9"], @[@"#6DD5ED", @"#93F9B9"], @[@"#6DD5ED", @"#93F9B9"]], @"#FFFFFF"),
+        @"candy":  make(@[@[@"#F7797D", @"#FBD786"], @[@"#C471F5", @"#FA71CD"], @[@"#43E97B", @"#38F9D7"],
+                          @[@"#FA709A", @"#FEE140"], @[@"#C471F5", @"#FA71CD"], @[@"#43E97B", @"#38F9D7"],
+                          @[@"#26215C", @"#26215C"], @[@"#FA71CD", @"#C471F5"], @[@"#FEE140", @"#FA709A"],
+                          @[@"#43E97B", @"#38F9D7"], @[@"#FA71CD", @"#FBD786"], @[@"#FBD786", @"#F7797D"]], @"#26215C"),
+    };
+}
+
 static UIColor *HTPNColorFromHex(NSString *hex) {
     NSString *s = [hex stringByReplacingOccurrencesOfString:@"#" withString:@""];
     unsigned int x = 0xFFFFFF;
@@ -108,6 +143,15 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     if (ck) {
         UIView *sw = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 28, 28)];
         sw.backgroundColor = HTPNColorFromHex([self hexForKey:ck]);
+        if ([HTPNGradKeys() containsObject:ck] && [self gradOnForKey:ck]) {
+            CAGradientLayer *gl = [CAGradientLayer layer];
+            gl.frame = sw.bounds;
+            gl.colors = @[(id)HTPNColorFromHex([self hexForKey:ck]).CGColor, (id)HTPNColorFromHex([self hexBForKey:ck]).CGColor];
+            gl.startPoint = CGPointMake(0, 0);
+            gl.endPoint = CGPointMake(1, 1);
+            [sw.layer addSublayer:gl];
+        }
+        sw.layer.masksToBounds = YES;
         sw.layer.cornerRadius = 7;
         sw.layer.borderWidth = 0.5;
         sw.layer.borderColor = UIColor.separatorColor.CGColor;
@@ -121,15 +165,43 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     return cell;
 }
 
-- (void)pickColor:(PSSpecifier *)spec {
-    self.editingKey = [spec propertyForKey:@"colorKey"];
-    if (!self.editingKey) return;
+- (void)openPickerForKey:(NSString *)key title:(NSString *)title {
+    self.editingKey = key;
     UIColorPickerViewController *p = [UIColorPickerViewController new];
-    p.title = spec.name;
+    p.title = title;
     p.supportsAlpha = NO;
-    p.selectedColor = HTPNColorFromHex([self hexForKey:self.editingKey]);
+    BOOL isB = [key hasSuffix:@"B"] && [HTPNGradKeys() containsObject:[key substringToIndex:key.length - 1]];
+    p.selectedColor = HTPNColorFromHex(isB ? [self hexBForKey:[key substringToIndex:key.length - 1]] : [self hexForKey:key]);
     p.delegate = self;
     [self presentViewController:p animated:YES completion:nil];
+}
+
+- (void)pickColor:(PSSpecifier *)spec {
+    NSString *key = [spec propertyForKey:@"colorKey"];
+    if (!key) return;
+    if (![HTPNGradKeys() containsObject:key]) {          // mau vien: chi 1 mau
+        [self openPickerForKey:key title:spec.name];
+        return;
+    }
+    BOOL on = [self gradOnForKey:key];
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:spec.name
+        message:on ? @"Đang kết hợp 2 màu" : @"Đang dùng 1 màu" preferredStyle:UIAlertControllerStyleActionSheet];
+    [a addAction:[UIAlertAction actionWithTitle:@"Màu chính" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        [self openPickerForKey:key title:[spec.name stringByAppendingString:@" · màu chính"]];
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Màu thứ hai (kết hợp)" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        if (!on) HTPNSave(@{[key stringByAppendingString:@"G"]: @YES});
+        [self openPickerForKey:[key stringByAppendingString:@"B"] title:[spec.name stringByAppendingString:@" · màu thứ hai"]];
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:on ? @"Tắt kết hợp màu" : @"Bật kết hợp 2 màu" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        HTPNSave(@{[key stringByAppendingString:@"G"]: @(!on)});
+        [self reloadSpecifiers];
+    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
+    // iPad can diem neo cho action sheet
+    a.popoverPresentationController.sourceView = self.view;
+    a.popoverPresentationController.sourceRect = CGRectMake(self.view.bounds.size.width / 2, self.view.bounds.size.height / 2, 1, 1);
+    [self presentViewController:a animated:YES completion:nil];
 }
 
 - (void)saveColor:(UIColor *)c {
@@ -147,10 +219,28 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
 }
 
 - (void)applyTheme:(PSSpecifier *)spec {
-    NSDictionary *t = HTPNThemes()[[spec propertyForKey:@"theme"]];
+    NSString *name = [spec propertyForKey:@"theme"];
+    NSDictionary *t = HTPNThemes()[name] ?: HTPNGradThemes()[name];
     if (!t) return;
-    HTPNSave(t);
+    NSMutableDictionary *all = [NSMutableDictionary dictionary];
+    for (NSString *k in HTPNGradKeys()) all[[k stringByAppendingString:@"G"]] = @NO;
+    [all addEntriesFromDictionary:t];
+    HTPNSave(all);
     [self reloadSpecifiers];
+}
+
+- (BOOL)gradOnForKey:(NSString *)key {
+    id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)[key stringByAppendingString:@"G"], kHTPNDomain));
+    return [v respondsToSelector:@selector(boolValue)] && [v boolValue];
+}
+
+- (NSString *)hexBForKey:(NSString *)key {
+    NSString *k2 = [key stringByAppendingString:@"B"];
+    id v = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)k2, kHTPNDomain));
+    if ([v isKindOfClass:NSString.class]) return v;
+    int i = -1;
+    for (int k = 0; k < S_PREF_COUNT; k++) if ([kHTPNKeys[k] isEqualToString:k2]) { i = k; break; }
+    return i >= 0 ? [NSString stringWithFormat:@"#%06llX", kHTPNDefaults[i]] : @"#378ADD";
 }
 
 - (void)resetAll {

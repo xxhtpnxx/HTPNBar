@@ -56,7 +56,73 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bảng chọn màu có lưới màu, dải phổ và thanh RGB. Màu đã dùng được lưu lại để chọn nhanh.</string>
+			<string>Mỗi chỗ là 2 màu chuyển dần sang nhau.</string>
+			<key>label</key>
+			<string>Bộ màu kết hợp có sẵn</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>applyTheme:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Hoàng hôn (cam – hồng)</string>
+			<key>theme</key>
+			<string>sunset</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>applyTheme:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Đại dương (xanh – tím)</string>
+			<key>theme</key>
+			<string>ocean</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>applyTheme:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Kẹo ngọt (nhiều màu)</string>
+			<key>theme</key>
+			<string>candy</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Áp dụng cho mọi chỗ đang bật kết hợp 2 màu.</string>
+			<key>label</key>
+			<string>Hướng kết hợp màu</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>key</key>
+			<string>gradDir</string>
+			<key>validTitles</key>
+			<array>
+				<string>Ngang</string>
+				<string>Dọc</string>
+				<string>Chéo</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chạm vào một ô để chọn màu chính, màu thứ hai, hoặc bật/tắt kết hợp 2 màu. Ô xem trước hiện dải màu khi đang kết hợp.</string>
 			<key>label</key>
 			<string>Màu nền từng ô</string>
 		</dict>
@@ -123,6 +189,8 @@
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Màu viền chỉ dùng 1 màu.</string>
 			<key>label</key>
 			<string>Chữ và viền</string>
 		</dict>

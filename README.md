@@ -4,7 +4,7 @@ Tweak thanh trạng thái cho iOS 15–16 (rootless, Dopamine).
 
 - Thứ + giờ, ngày dương, ngày âm, dung lượng trống hoặc tốc độ mạng
 - Số lần sạc, nhiệt độ pin, độ chai pin
-- Tuỳ chỉnh màu từng ô, bộ màu có sẵn, độ bo góc
+- Tuỳ chỉnh màu từng ô, kết hợp 2 màu (gradient) cho mọi chỗ, bộ màu có sẵn, độ bo góc
 - Màu sóng / Wi‑Fi / 5G, kiểu hiển thị pin
 - Kích thước ô, viền, cỡ chữ, phông chữ (10 phông)
 - Chỉnh vị trí lên/xuống riêng cho từng phần
