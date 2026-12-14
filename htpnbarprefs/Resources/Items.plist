@@ -42,6 +42,16 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>key</key>
+			<string>hideBackButton</string>
+			<key>label</key>
+			<string>Ẩn nút quay lại ứng dụng (‹ Tên app)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
 			<string>Bao nhiêu phút quét lại dung lượng trống một lần (1 – 240 phút). Quét thưa hơn thì đỡ tốn pin hơn. Số lần sạc, nhiệt độ và độ chai pin vẫn cập nhật mỗi phút.</string>

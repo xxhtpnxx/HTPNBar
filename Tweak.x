@@ -465,6 +465,14 @@ static BOOL HTPNIsNetType(NSString *s) {
     return [s isKindOfClass:NSString.class] && [types containsObject:s];
 }
 
+// Nut quay lai ung dung: "< TenApp" / "‹ TenApp" o goc trai thanh trang thai
+static BOOL HTPNIsBackText(NSString *s) {
+    if (![s isKindOfClass:NSString.class] || s.length == 0) return NO;
+    unichar c = [s characterAtIndex:0];
+    // cac dau mui ten trai hay dung: ‹ ◂ ◀ ❮ ⟨ <
+    return c == 0x2039 || c == 0x25C2 || c == 0x25C0 || c == 0x276E || c == 0x27E8 || c == '<';
+}
+
 static NSString *HTPNWeekday(void) {
     NSInteger wd = [[NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian] component:NSCalendarUnitWeekday fromDate:[NSDate date]];
     return wd == 1 ? @"CN" : [NSString stringWithFormat:@"Th %ld", (long)wd];
@@ -1026,6 +1034,10 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                 if (gS[S_NETSIZE] > 0 && fabs(l.font.pointSize - MIN(24, (CGFloat)gS[S_NETSIZE])) > 0.01)
                     l.font = [l.font fontWithSize:MIN(24, (CGFloat)gS[S_NETSIZE])];
                 HTPNShift(v, -dx + HTPNOffXK(scr, OFF_NET), HTPNOffK(scr, OFF_NET));
+            } else if (HTPNIsBackText(l.text)) {
+                // Nut "< TenApp": an khi bat tuy chon
+                float want = gS[S_HIDEBACK] ? 0 : 1;
+                if (l.layer.opacity != want) l.layer.opacity = want;
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
                 HTPNShift(v, tdx + HTPNOffXK(scr, OFF_TIME), HTPNOffK(scr, OFF_TIME));
                 if (gS[S_TIMECOLORON]) {

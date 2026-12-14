@@ -47,6 +47,7 @@ enum {
     S_PILLEQ, S_PILLEQW, S_PILLEQH, S_PILLEQAUTO,   // 6 o bang nhau: bat, ngang, cao, tu vua o dai nhat
     S_LOCKSAME, S_APPSAME,                       // man hinh khoa / trong app giong man hinh chinh
     S_PCTCOLOR, S_PCTAUTO,                       // mau chu % pin rieng; chu % doi mau theo muc pin
+    S_HIDEBACK,                                  // an nut quay lai ung dung (< TenApp) o goc trai
     S_GESTON, S_HAPTIC,                          // cu chi: bat; rung (0 tat, 1 nhe, 2 vua)
     S_GL_TAP, S_GL_DBL, S_GL_LONG, S_GL_SWL, S_GL_SWR,   // ben trai: cham, cham 2 lan, giu, vuot trai, vuot phai
     S_GR_TAP, S_GR_DBL, S_GR_LONG, S_GR_SWL, S_GR_SWR,   // ben phai
@@ -93,6 +94,7 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"pillEqual", @"pillEqualW", @"pillEqualH", @"pillEqualAuto",
     @"lockSame", @"appSame",
     @"pctColor", @"pctAuto",
+    @"hideBackButton",
     @"gesturesOn", @"gestureHaptic",
     @"gLTap", @"gLDouble", @"gLLong", @"gLSwipeL", @"gLSwipeR",
     @"gRTap", @"gRDouble", @"gRLong", @"gRSwipeL", @"gRSwipeR",
@@ -137,6 +139,7 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0, 44, 14, 0,
     1, 1,
     0x5DCAA5, 0,
+    0,
     1, 1,
     0, 2, 1, 0, 0,
     0, 6, 3, 0, 0,
