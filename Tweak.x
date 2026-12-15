@@ -1034,10 +1034,6 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                 if (gS[S_NETSIZE] > 0 && fabs(l.font.pointSize - MIN(24, (CGFloat)gS[S_NETSIZE])) > 0.01)
                     l.font = [l.font fontWithSize:MIN(24, (CGFloat)gS[S_NETSIZE])];
                 HTPNShift(v, -dx + HTPNOffXK(scr, OFF_NET), HTPNOffK(scr, OFF_NET));
-            } else if (HTPNIsBackText(l.text)) {
-                // Nut "< TenApp": an khi bat tuy chon
-                float want = gS[S_HIDEBACK] ? 0 : 1;
-                if (l.layer.opacity != want) l.layer.opacity = want;
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
                 HTPNShift(v, tdx + HTPNOffXK(scr, OFF_TIME), HTPNOffK(scr, OFF_TIME));
                 if (gS[S_TIMECOLORON]) {
@@ -1045,9 +1041,15 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                     if (![l.textColor isEqual:c]) l.textColor = c;
                 }
             } else if ([l.text isKindOfClass:NSString.class] && l.text.length > 0 && ![l.text containsString:@"%"]) {
-                // Chu con lai (khong phai gio, 5G, % pin) la ten nha mang: Viettel, Vinaphone...
-                // iOS chi hien ten nha mang khi khong hien gio (man hinh khoa)
-                float want = (gS[S_HIDECARRIER] && scr == 1) ? 0 : 1;
+                // Chu con lai (khong phai gio, 5G, % pin) nam ben trai thanh trang thai:
+                // - Man hinh khoa (scr==1): ten nha mang (Viettel...) -> an theo S_HIDECARRIER
+                // - Trong app / man hinh chinh: nut quay lai ung dung (ten app truoc) -> an theo S_HIDEBACK
+                CGRect fr = HTPNRawRect(v, sb);
+                // Nut quay lai nam ben trai; co dau mui ten thi chac chan la no, du o dau
+                BOOL leftSide = CGRectGetMidX(fr) < sb.bounds.size.width * 0.6 || HTPNIsBackText(l.text);
+                float want = 1;
+                if (scr == 1) { if (gS[S_HIDECARRIER]) want = 0; }
+                else if (leftSide && gS[S_HIDEBACK]) want = 0;                 // chu ben trai trong app = nut quay lai
                 if (l.layer.opacity != want) l.layer.opacity = want;
                 if (HTPN_TIME_CUSTOM) {
                     UIFont *t = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(l.font.pointSize), gS[S_TIMEWEIGHT]);
