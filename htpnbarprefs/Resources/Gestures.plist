@@ -106,6 +106,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -152,6 +153,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -210,6 +212,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -256,6 +259,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -314,6 +318,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -360,6 +365,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -418,6 +424,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -464,6 +471,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -522,6 +530,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -568,6 +577,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -632,6 +642,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -678,6 +689,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -736,6 +748,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -782,6 +795,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -840,6 +854,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -886,6 +901,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -944,6 +960,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -990,6 +1007,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -1048,6 +1066,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -1094,6 +1113,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -1160,6 +1180,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -1206,6 +1227,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -1264,6 +1286,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -1310,6 +1333,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -1368,6 +1392,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -1414,6 +1439,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -1472,6 +1498,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -1518,6 +1545,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -1576,6 +1604,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -1622,6 +1651,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 		<dict>
@@ -1680,6 +1710,7 @@
 				<string>Mở Zalo</string>
 				<string>Mở Filza</string>
 				<string>Mở Sileo</string>
+				<string>Mở bảng thông tin (pin, máy, mạng)</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -1726,6 +1757,7 @@
 				<integer>40</integer>
 				<integer>41</integer>
 				<integer>42</integer>
+				<integer>43</integer>
 			</array>
 		</dict>
 	</array>

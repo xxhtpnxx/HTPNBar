@@ -9,6 +9,10 @@
 #include <sys/socket.h>
 #include <string.h>
 #include <spawn.h>
+#include <sys/sysctl.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <time.h>
 #import "HTPNShared.h"
 #import "HTPNBatteryGlyph.h"
 #import "HTPNNetBadge.h"
@@ -41,6 +45,11 @@ static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIcon
 #define INFO_CYCLES   (unsigned)((INFO >> 16) & 0xFFFF)
 #define INFO_TEMP     (((INFO >> 32) & 0xFFF) / 10.0)
 #define INFO_HEALTH   (unsigned)((INFO >> 44) & 0xFF)
+#define INFO2         gS[S_INFO2]
+#define INFO2_DESIGN  (unsigned)(INFO2 & 0xFFFF)
+#define INFO2_CURRENT (unsigned)((INFO2 >> 16) & 0xFFFF)
+#define INFO2_VOLT    (unsigned)((INFO2 >> 32) & 0xFFFF)
+#define INFO2_AMP     ((int)((INFO2 >> 48) & 0xFFFF) - 32768)
 
 static void HTPNReadAll(void) { for (int i = 0; i < S_COUNT; i++) gS[i] = HTPNGetState(i); }
 static void HTPNSetLocal(int i, uint64_t v) { gS[i] = v; HTPNSetState(i, v); }
@@ -225,6 +234,7 @@ static NSNumber *HTPNNum(NSDictionary *d, NSString *key) {
 
 static CFAbsoluteTime gLastStorageScan = 0;
 static uint64_t gStorageGB = 0;
+static uint64_t gInfo2 = 0;
 
 static void HTPNCollect(void) {
     uint64_t storage = 0, cycles = 0, temp = 0, health = 0;
@@ -248,17 +258,25 @@ static void HTPNCollect(void) {
             NSNumber *t   = HTPNNum(d, @"Temperature");
             NSNumber *nom = HTPNNum(d, @"NominalChargeCapacity") ?: HTPNNum(d, @"AppleRawMaxCapacity");
             NSNumber *des = HTPNNum(d, @"DesignCapacity");
+            NSNumber *volt = HTPNNum(d, @"Voltage");
+            NSNumber *amp = HTPNNum(d, @"InstantAmperage") ?: HTPNNum(d, @"Amperage");
             if (c) cycles = MIN(0xFFFFULL, (uint64_t)c.unsignedIntValue);
             if (t && t.doubleValue > 0) temp = MIN(0xFFFULL, (uint64_t)llround(t.doubleValue / 10.0));
             if (nom && des && des.doubleValue > 0)
                 health = MIN(100ULL, (uint64_t)llround(nom.doubleValue * 100.0 / des.doubleValue));
+            uint64_t design = des ? MIN(0xFFFFLL, llabs(des.longLongValue)) : 0;
+            uint64_t curr   = nom ? MIN(0xFFFFLL, llabs(nom.longLongValue)) : 0;
+            uint64_t mv     = volt ? MIN(0xFFFFLL, llabs(volt.longLongValue)) : 0;
+            long long a     = amp ? MAX(-32768LL, MIN(32767LL, amp.longLongValue)) : 0;
+            gInfo2 = (design & 0xFFFF) | ((curr & 0xFFFF) << 16) | ((mv & 0xFFFF) << 32) | (((uint64_t)(a + 32768) & 0xFFFF) << 48);
         }
         IOObjectRelease(svc);
     }
     uint64_t s = (storage & 0xFFFF) | ((cycles & 0xFFFF) << 16) | ((temp & 0xFFF) << 32)
                | ((health & 0xFF) << 44) | (1ULL << 52);
-    if (s == gS[S_INFO]) return;
+    if (s == gS[S_INFO] && gInfo2 == gS[S_INFO2]) return;
     HTPNSetLocal(S_INFO, s);
+    HTPNSetLocal(S_INFO2, gInfo2);
     notify_post(kHTPNNotifyUpdate);
 }
 
@@ -1496,12 +1514,396 @@ static void HTPNPerform(NSInteger a) {
     }
 }
 
+#pragma mark - Bang thong tin
+
+#define ACT_INFO 43
+
+static NSString *HTPNMarketingName(NSString *mid) {
+    static NSDictionary *m = nil;
+    if (!m) m = @{@"iPhone14,2": @"iPhone 13 Pro", @"iPhone14,3": @"iPhone 13 Pro Max",
+                  @"iPhone14,4": @"iPhone 13 mini", @"iPhone14,5": @"iPhone 13",
+                  @"iPhone14,6": @"iPhone SE 3", @"iPhone14,7": @"iPhone 14", @"iPhone14,8": @"iPhone 14 Plus",
+                  @"iPhone15,2": @"iPhone 14 Pro", @"iPhone15,3": @"iPhone 14 Pro Max",
+                  @"iPhone15,4": @"iPhone 15", @"iPhone15,5": @"iPhone 15 Plus",
+                  @"iPhone16,1": @"iPhone 15 Pro", @"iPhone16,2": @"iPhone 15 Pro Max"};
+    return m[mid] ?: mid;
+}
+
+static NSString *HTPNChipName(NSString *mid) {
+    static NSDictionary *m = nil;
+    if (!m) m = @{@"iPhone14,2": @"A15 Bionic", @"iPhone14,3": @"A15 Bionic", @"iPhone14,4": @"A15 Bionic",
+                  @"iPhone14,5": @"A15 Bionic", @"iPhone14,6": @"A15 Bionic", @"iPhone14,7": @"A15 Bionic",
+                  @"iPhone14,8": @"A15 Bionic", @"iPhone15,2": @"A16 Bionic", @"iPhone15,3": @"A16 Bionic",
+                  @"iPhone15,4": @"A16 Bionic", @"iPhone15,5": @"A16 Bionic",
+                  @"iPhone16,1": @"A17 Pro", @"iPhone16,2": @"A17 Pro"};
+    return m[mid];
+}
+
+static NSString *HTPNSysctlStr(const char *name) {
+    size_t len = 0;
+    if (sysctlbyname(name, NULL, &len, NULL, 0) != 0 || len == 0) return nil;
+    char *buf = malloc(len);
+    NSString *r = nil;
+    if (sysctlbyname(name, buf, &len, NULL, 0) == 0) r = [NSString stringWithUTF8String:buf];
+    free(buf);
+    return r;
+}
+
+static NSString *HTPNUptimeString(void) {
+    struct timeval bt; size_t sz = sizeof bt;
+    int mib[2] = {CTL_KERN, KERN_BOOTTIME};
+    if (sysctl(mib, 2, &bt, &sz, NULL, 0) != 0 || bt.tv_sec == 0) return @"—";
+    long up = (long)(time(NULL) - bt.tv_sec);
+    long d = up / 86400, h = (up % 86400) / 3600, mn = (up % 3600) / 60;
+    if (d > 0) return [NSString stringWithFormat:@"%ld ngày %ld giờ", d, h];
+    if (h > 0) return [NSString stringWithFormat:@"%ld giờ %ld phút", h, mn];
+    return [NSString stringWithFormat:@"%ld phút", mn];
+}
+
+static NSString *HTPNBootTimeString(void) {
+    struct timeval bt; size_t sz = sizeof bt;
+    int mib[2] = {CTL_KERN, KERN_BOOTTIME};
+    if (sysctl(mib, 2, &bt, &sz, NULL, 0) != 0 || bt.tv_sec == 0) return @"—";
+    NSDateFormatter *df = [NSDateFormatter new];
+    df.dateFormat = @"dd/MM HH:mm";
+    return [df stringFromDate:[NSDate dateWithTimeIntervalSince1970:bt.tv_sec]];
+}
+
+static NSString *HTPNIPv4(const char *prefix) {
+    struct ifaddrs *list = NULL;
+    if (getifaddrs(&list) != 0) return @"—";
+    NSString *ip = nil;
+    for (struct ifaddrs *i = list; i; i = i->ifa_next) {
+        if (!i->ifa_addr || i->ifa_addr->sa_family != AF_INET) continue;
+        if (strncmp(i->ifa_name, prefix, strlen(prefix)) != 0) continue;
+        char buf[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &((struct sockaddr_in *)i->ifa_addr)->sin_addr, buf, sizeof buf);
+        ip = [NSString stringWithUTF8String:buf];
+        break;
+    }
+    freeifaddrs(list);
+    return ip ?: @"—";
+}
+
+static NSString *HTPNStorageString(void) {
+    NSDictionary *fs = [[NSFileManager defaultManager] attributesOfFileSystemForPath:@"/private/var" error:nil];
+    NSNumber *freeB = HTPNNum(fs, NSFileSystemFreeSize), *totB = HTPNNum(fs, NSFileSystemSize);
+    if (!freeB) return @"—";
+    double fg = freeB.doubleValue / 1e9, tg = totB ? totB.doubleValue / 1e9 : 0;
+    if (tg > 0) return [NSString stringWithFormat:@"%.0f GB / %.0f GB", fg, tg];
+    return [NSString stringWithFormat:@"%.0f GB", fg];
+}
+
+static UIColor *HTPNDimW(CGFloat a) { return [UIColor colorWithWhite:1 alpha:a]; }
+
+@interface HTPNInfoPanel : NSObject
+@end
+
+static UIWindow *gInfoWindow = nil;
+static NSMutableArray<UIView *> *gInfoTabs = nil;
+
+@implementation HTPNInfoPanel
+
++ (UILabel *)lbl:(NSString *)t size:(CGFloat)sz color:(UIColor *)c weight:(UIFontWeight)w mono:(BOOL)mono {
+    UILabel *l = [UILabel new];
+    l.text = t;
+    l.font = mono ? [UIFont monospacedDigitSystemFontOfSize:sz weight:w] : [UIFont systemFontOfSize:sz weight:w];
+    l.textColor = c;
+    return l;
+}
+
++ (UIView *)row:(NSString *)name value:(NSString *)val {
+    UIView *r = [UIView new];
+    UILabel *l = [self lbl:name size:13 color:HTPNDimW(0.72) weight:UIFontWeightRegular mono:NO];
+    UILabel *v = [self lbl:val ?: @"—" size:13 color:UIColor.whiteColor weight:UIFontWeightMedium mono:YES];
+    v.textAlignment = NSTextAlignmentRight;
+    l.translatesAutoresizingMaskIntoConstraints = NO;
+    v.translatesAutoresizingMaskIntoConstraints = NO;
+    [r addSubview:l]; [r addSubview:v];
+    UIView *line = [UIView new];
+    line.backgroundColor = HTPNDimW(0.07);
+    line.translatesAutoresizingMaskIntoConstraints = NO;
+    [r addSubview:line];
+    [NSLayoutConstraint activateConstraints:@[
+        [l.leadingAnchor constraintEqualToAnchor:r.leadingAnchor],
+        [l.centerYAnchor constraintEqualToAnchor:r.centerYAnchor],
+        [v.trailingAnchor constraintEqualToAnchor:r.trailingAnchor],
+        [v.centerYAnchor constraintEqualToAnchor:r.centerYAnchor],
+        [v.leadingAnchor constraintGreaterThanOrEqualToAnchor:l.trailingAnchor constant:8],
+        [r.heightAnchor constraintEqualToConstant:34],
+        [line.leadingAnchor constraintEqualToAnchor:r.leadingAnchor],
+        [line.trailingAnchor constraintEqualToAnchor:r.trailingAnchor],
+        [line.bottomAnchor constraintEqualToAnchor:r.bottomAnchor],
+        [line.heightAnchor constraintEqualToConstant:0.5],
+    ]];
+    return r;
+}
+
++ (UIView *)chip:(NSString *)name value:(NSString *)val color:(UIColor *)vc {
+    UIView *c = [UIView new];
+    c.backgroundColor = HTPNDimW(0.06);
+    c.layer.cornerRadius = 12;
+    UILabel *l = [self lbl:name size:11 color:HTPNDimW(0.5) weight:UIFontWeightRegular mono:NO];
+    UILabel *v = [self lbl:val size:16 color:vc weight:UIFontWeightSemibold mono:YES];
+    UIStackView *st = [[UIStackView alloc] initWithArrangedSubviews:@[l, v]];
+    st.axis = UILayoutConstraintAxisVertical;
+    st.spacing = 3;
+    st.translatesAutoresizingMaskIntoConstraints = NO;
+    [c addSubview:st];
+    [NSLayoutConstraint activateConstraints:@[
+        [st.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:11],
+        [st.trailingAnchor constraintLessThanOrEqualToAnchor:c.trailingAnchor constant:-11],
+        [st.topAnchor constraintEqualToAnchor:c.topAnchor constant:9],
+        [st.bottomAnchor constraintEqualToAnchor:c.bottomAnchor constant:-9],
+    ]];
+    return c;
+}
+
++ (UIView *)pinTab {
+    UIStackView *col = [UIStackView new];
+    col.axis = UILayoutConstraintAxisVertical;
+    col.spacing = 8;
+
+    float lv = UIDevice.currentDevice.batteryLevel;
+    int pct = lv >= 0 ? (int)lroundf(lv * 100) : 0;
+    BOOL charging = UIDevice.currentDevice.batteryState == UIDeviceBatteryStateCharging || UIDevice.currentDevice.batteryState == UIDeviceBatteryStateFull;
+    UIColor *ring = HTPNBatteryColor();
+
+    UIView *head = [UIView new];
+    CGFloat R = 38, SW = 8, C = R + SW, cir = 2 * M_PI * R;
+    UIView *ringBox = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 2 * C, 2 * C)];
+    CAShapeLayer *track = [CAShapeLayer layer];
+    track.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(C, C) radius:R startAngle:0 endAngle:2 * M_PI clockwise:YES].CGPath;
+    track.strokeColor = HTPNDimW(0.1).CGColor; track.fillColor = nil; track.lineWidth = SW;
+    [ringBox.layer addSublayer:track];
+    CAShapeLayer *prog = [CAShapeLayer layer];
+    prog.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(C, C) radius:R startAngle:-M_PI_2 endAngle:-M_PI_2 + 2 * M_PI * (pct / 100.0) clockwise:YES].CGPath;
+    prog.strokeColor = ring.CGColor; prog.fillColor = nil; prog.lineWidth = SW; prog.lineCap = kCALineCapRound;
+    [ringBox.layer addSublayer:prog];
+    UILabel *pctL = [self lbl:[NSString stringWithFormat:@"%d", pct] size:22 color:UIColor.whiteColor weight:UIFontWeightBold mono:YES];
+    pctL.frame = CGRectMake(0, C - 18, 2 * C, 24); pctL.textAlignment = NSTextAlignmentCenter;
+    [ringBox addSubview:pctL];
+    ringBox.translatesAutoresizingMaskIntoConstraints = NO;
+    [head addSubview:ringBox];
+
+    NSString *statusTxt = charging ? @"Đang sạc" : @"Dùng pin";
+    if (INFO2_AMP != 0) statusTxt = INFO2_AMP > 0 ? @"Đang sạc" : @"Đang xả";
+    UILabel *st1 = [self lbl:statusTxt size:15 color:UIColor.whiteColor weight:UIFontWeightSemibold mono:NO];
+    NSString *vaTxt = @"";
+    if (INFO2_VOLT > 0) vaTxt = [NSString stringWithFormat:@"%d mA · %.2f V", abs(INFO2_AMP), INFO2_VOLT / 1000.0];
+    UILabel *st2 = [self lbl:vaTxt size:12 color:HTPNDimW(0.6) weight:UIFontWeightRegular mono:YES];
+    UIStackView *sts = [[UIStackView alloc] initWithArrangedSubviews:@[st1, st2]];
+    sts.axis = UILayoutConstraintAxisVertical; sts.spacing = 4; sts.alignment = UIStackViewAlignmentLeading;
+    sts.translatesAutoresizingMaskIntoConstraints = NO;
+    [head addSubview:sts];
+    [NSLayoutConstraint activateConstraints:@[
+        [ringBox.widthAnchor constraintEqualToConstant:2 * C],
+        [ringBox.heightAnchor constraintEqualToConstant:2 * C],
+        [ringBox.leadingAnchor constraintEqualToAnchor:head.leadingAnchor],
+        [ringBox.topAnchor constraintEqualToAnchor:head.topAnchor constant:4],
+        [ringBox.bottomAnchor constraintEqualToAnchor:head.bottomAnchor constant:-10],
+        [sts.leadingAnchor constraintEqualToAnchor:ringBox.trailingAnchor constant:16],
+        [sts.centerYAnchor constraintEqualToAnchor:ringBox.centerYAnchor],
+    ]];
+    [col addArrangedSubview:head];
+
+    NSString *mAh = INFO2_CURRENT > 0 ? [NSString stringWithFormat:@"%u", INFO2_CURRENT] : @"—";
+    UIView *g1 = [self chip:@"Độ chai" value:INFO_VALID ? [NSString stringWithFormat:@"%u%%", INFO_HEALTH] : @"—" color:ring];
+    UIView *g2 = [self chip:@"Lần sạc" value:INFO_VALID ? [NSString stringWithFormat:@"%u", INFO_CYCLES] : @"—" color:UIColor.whiteColor];
+    UIView *g3 = [self chip:@"Nhiệt độ" value:INFO_VALID ? [NSString stringWithFormat:@"%.1f°", INFO_TEMP] : @"—" color:HTPNColor(0xEF9F27)];
+    UIView *g4 = [self chip:@"Dung lượng" value:[mAh stringByAppendingString:@" mAh"] color:UIColor.whiteColor];
+    UIStackView *r1 = [[UIStackView alloc] initWithArrangedSubviews:@[g1, g2]];
+    UIStackView *r2 = [[UIStackView alloc] initWithArrangedSubviews:@[g3, g4]];
+    for (UIStackView *rr in @[r1, r2]) { rr.spacing = 8; rr.distribution = UIStackViewDistributionFillEqually; }
+    [col addArrangedSubview:r1];
+    [col addArrangedSubview:r2];
+    return col;
+}
+
++ (UIView *)deviceTab {
+    UIStackView *col = [UIStackView new];
+    col.axis = UILayoutConstraintAxisVertical;
+    NSString *mid = HTPNSysctlStr("hw.machine") ?: @"—";
+    CGSize px = [UIScreen mainScreen].nativeBounds.size;
+    double ram = NSProcessInfo.processInfo.physicalMemory / 1073741824.0;
+    [col addArrangedSubview:[self row:@"Thiết bị" value:HTPNMarketingName(mid)]];
+    [col addArrangedSubview:[self row:@"Tên máy" value:UIDevice.currentDevice.name]];
+    [col addArrangedSubview:[self row:@"Hệ điều hành" value:[@"iOS " stringByAppendingString:UIDevice.currentDevice.systemVersion]]];
+    if (HTPNChipName(mid)) [col addArrangedSubview:[self row:@"Chip" value:HTPNChipName(mid)]];
+    [col addArrangedSubview:[self row:@"RAM" value:[NSString stringWithFormat:@"%.0f GB", ram]]];
+    [col addArrangedSubview:[self row:@"Màn hình" value:[NSString stringWithFormat:@"%.0f×%.0f", px.width, px.height]]];
+    [col addArrangedSubview:[self row:@"Dung lượng" value:HTPNStorageString()]];
+    [col addArrangedSubview:[self row:@"Bật máy lúc" value:HTPNBootTimeString()]];
+    [col addArrangedSubview:[self row:@"Đã bật" value:HTPNUptimeString()]];
+    return col;
+}
+
++ (UIView *)netTab {
+    UIStackView *col = [UIStackView new];
+    col.axis = UILayoutConstraintAxisVertical;
+    col.spacing = 8;
+    unsigned down = (unsigned)(gS[S_SPEED] & 0x7FFFFFFF), up = (unsigned)((gS[S_SPEED] >> 32) & 0x7FFFFFFF);
+    UIView *g1 = [self chip:@"Tải xuống" value:HTPNFmtKB(down) color:HTPNColor(0x5DCAA5)];
+    UIView *g2 = [self chip:@"Tải lên" value:HTPNFmtKB(up) color:HTPNColor(0xF09595)];
+    UIStackView *r1 = [[UIStackView alloc] initWithArrangedSubviews:@[g1, g2]];
+    r1.spacing = 8; r1.distribution = UIStackViewDistributionFillEqually;
+    [col addArrangedSubview:r1];
+    UIStackView *rows = [UIStackView new];
+    rows.axis = UILayoutConstraintAxisVertical;
+    [rows addArrangedSubview:[self row:@"Wi‑Fi (IP)" value:HTPNIPv4("en0")]];
+    [rows addArrangedSubview:[self row:@"Di động (IP)" value:HTPNIPv4("pdp_ip0")]];
+    [col addArrangedSubview:rows];
+    return col;
+}
+
++ (void)dismiss {
+    UIWindow *w = gInfoWindow;
+    if (!w) return;
+    [UIView animateWithDuration:0.22 animations:^{ w.alpha = 0; } completion:^(BOOL f) {
+        w.hidden = YES;
+        gInfoWindow = nil;
+        gInfoTabs = nil;
+    }];
+}
+
++ (void)switchTab:(UIButton *)b {
+    NSInteger idx = b.tag;
+    for (UIView *v in b.superview.subviews)
+        if ([v isKindOfClass:UIButton.class]) {
+            v.backgroundColor = v.tag == idx ? HTPNDimW(0.14) : UIColor.clearColor;
+            [(UIButton *)v setTitleColor:v.tag == idx ? UIColor.whiteColor : HTPNDimW(0.55) forState:UIControlStateNormal];
+        }
+    for (NSUInteger i = 0; i < gInfoTabs.count; i++) gInfoTabs[i].hidden = (NSInteger)i != idx;
+}
+
++ (void)show {
+    if (gInfoWindow) { [self dismiss]; return; }
+    UIDevice.currentDevice.batteryMonitoringEnabled = YES;
+
+    UIWindowScene *scene = nil;
+    for (UIScene *s in UIApplication.sharedApplication.connectedScenes)
+        if ([s isKindOfClass:UIWindowScene.class] && s.activationState == UISceneActivationStateForegroundActive) { scene = (UIWindowScene *)s; break; }
+    UIWindow *w = scene ? [[UIWindow alloc] initWithWindowScene:scene] : [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    w.windowLevel = UIWindowLevelStatusBar + 100;
+    w.backgroundColor = UIColor.clearColor;
+    UIViewController *vc = [UIViewController new];
+    w.rootViewController = vc;
+    gInfoWindow = w;
+
+    UIView *dim = [[UIView alloc] initWithFrame:vc.view.bounds];
+    dim.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    dim.backgroundColor = [UIColor colorWithWhite:0 alpha:0.45];
+    [dim addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismiss)]];
+    [vc.view addSubview:dim];
+
+    CGFloat width = MIN(360, vc.view.bounds.size.width - 24);
+    UIScrollView *card = [UIScrollView new];
+    card.backgroundColor = [UIColor colorWithRed:0.07 green:0.07 blue:0.12 alpha:0.98];
+    card.layer.cornerRadius = 22;
+    card.showsVerticalScrollIndicator = NO;
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [vc.view addSubview:card];
+    CGFloat top = vc.view.safeAreaInsets.top > 0 ? vc.view.safeAreaInsets.top : 44;
+    [NSLayoutConstraint activateConstraints:@[
+        [card.topAnchor constraintEqualToAnchor:vc.view.topAnchor constant:top - 6],
+        [card.centerXAnchor constraintEqualToAnchor:vc.view.centerXAnchor],
+        [card.widthAnchor constraintEqualToConstant:width],
+        [card.heightAnchor constraintLessThanOrEqualToAnchor:vc.view.heightAnchor multiplier:0.8],
+    ]];
+
+    UIStackView *content = [UIStackView new];
+    content.axis = UILayoutConstraintAxisVertical;
+    content.spacing = 12;
+    content.layoutMargins = UIEdgeInsetsMake(14, 16, 18, 16);
+    content.layoutMarginsRelativeArrangement = YES;
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:content];
+    [NSLayoutConstraint activateConstraints:@[
+        [content.topAnchor constraintEqualToAnchor:card.topAnchor],
+        [content.bottomAnchor constraintEqualToAnchor:card.bottomAnchor],
+        [content.leadingAnchor constraintEqualToAnchor:card.leadingAnchor],
+        [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor],
+        [content.widthAnchor constraintEqualToAnchor:card.widthAnchor],
+    ]];
+
+    UIView *tabBar = [UIView new];
+    tabBar.backgroundColor = HTPNDimW(0.05);
+    tabBar.layer.cornerRadius = 12;
+    UIStackView *tabRow = [UIStackView new];
+    tabRow.distribution = UIStackViewDistributionFillEqually;
+    tabRow.spacing = 6;
+    tabRow.translatesAutoresizingMaskIntoConstraints = NO;
+    [tabBar addSubview:tabRow];
+    [NSLayoutConstraint activateConstraints:@[
+        [tabRow.topAnchor constraintEqualToAnchor:tabBar.topAnchor constant:4],
+        [tabRow.bottomAnchor constraintEqualToAnchor:tabBar.bottomAnchor constant:-4],
+        [tabRow.leadingAnchor constraintEqualToAnchor:tabBar.leadingAnchor constant:4],
+        [tabRow.trailingAnchor constraintEqualToAnchor:tabBar.trailingAnchor constant:-4],
+    ]];
+    NSArray *titles = @[@"Pin", @"Máy", @"Mạng"];
+    for (NSUInteger i = 0; i < titles.count; i++) {
+        UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
+        [b setTitle:titles[i] forState:UIControlStateNormal];
+        b.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+        b.tag = i;
+        b.layer.cornerRadius = 9;
+        [b setTitleColor:i == 0 ? UIColor.whiteColor : HTPNDimW(0.55) forState:UIControlStateNormal];
+        b.backgroundColor = i == 0 ? HTPNDimW(0.14) : UIColor.clearColor;
+        [b.heightAnchor constraintEqualToConstant:32].active = YES;
+        [b addTarget:self action:@selector(switchTab:) forControlEvents:UIControlEventTouchUpInside];
+        [tabRow addArrangedSubview:b];
+    }
+    [content addArrangedSubview:tabBar];
+
+    gInfoTabs = [NSMutableArray array];
+    UIView *pin = [self pinTab], *dev = [self deviceTab], *net = [self netTab];
+    for (UIView *t in @[pin, dev, net]) { [gInfoTabs addObject:t]; [content addArrangedSubview:t]; }
+    dev.hidden = YES; net.hidden = YES;
+
+    UIStackView *actions = [UIStackView new];
+    actions.spacing = 8; actions.distribution = UIStackViewDistributionFillEqually;
+    for (NSString *t in @[@"Sao chép", @"Đóng"]) {
+        UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
+        [b setTitle:t forState:UIControlStateNormal];
+        b.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+        [b setTitleColor:HTPNDimW(0.85) forState:UIControlStateNormal];
+        b.backgroundColor = HTPNDimW(0.06);
+        b.layer.cornerRadius = 10;
+        [b.heightAnchor constraintEqualToConstant:38].active = YES;
+        [b addTarget:self action:[t isEqualToString:@"Đóng"] ? @selector(dismiss) : @selector(copyInfo) forControlEvents:UIControlEventTouchUpInside];
+        [actions addArrangedSubview:b];
+    }
+    [content addArrangedSubview:actions];
+
+    w.alpha = 0;
+    w.hidden = NO;
+    [w makeKeyAndVisible];
+    card.transform = CGAffineTransformMakeTranslation(0, -20);
+    [UIView animateWithDuration:0.26 delay:0 usingSpringWithDamping:0.85 initialSpringVelocity:0.4 options:0 animations:^{
+        w.alpha = 1;
+        card.transform = CGAffineTransformIdentity;
+    } completion:nil];
+}
+
++ (void)copyInfo {
+    float lv = UIDevice.currentDevice.batteryLevel;
+    NSString *s = [NSString stringWithFormat:@"Pin %d%% · độ chai %u%% · %u lần sạc · %.1f°C\nMáy %@ · iOS %@ · trống %@",
+        lv >= 0 ? (int)lroundf(lv * 100) : 0, INFO_HEALTH, INFO_CYCLES, INFO_TEMP,
+        HTPNMarketingName(HTPNSysctlStr("hw.machine") ?: @"—"), UIDevice.currentDevice.systemVersion, HTPNStorageString()];
+    UIPasteboard.generalPasteboard.string = s;
+    [self dismiss];
+}
+
+@end
+
 static void HTPNDispatch(NSInteger a) {
     if (a <= 0) return;
     if (gS[S_HAPTIC]) {
         UIImpactFeedbackGenerator *h = [[UIImpactFeedbackGenerator alloc] initWithStyle:gS[S_HAPTIC] >= 2 ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleLight];
         [h impactOccurred];
     }
+    // Bang thong tin phai hien ngay trong tien trinh dang chay (de noi tren app hien thoi)
+    if (a == ACT_INFO) { [HTPNInfoPanel show]; return; }
     if (gIsSB) { HTPNPerform(a); return; }
     // Trong app: nho SpringBoard lam
     static int tok = -1;
