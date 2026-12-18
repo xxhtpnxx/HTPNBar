@@ -9,24 +9,21 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-13
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cài Theos
-        run: |
-          brew install ldid make
-          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+      - name: Cài Theos (Linux toolchain)
+        uses: Randomblock1/theos-action@v1
 
-      - name: Tải SDK iOS 16.5 (có framework riêng như Preferences)
+      - name: Tải SDK iOS 16.5
         run: |
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks /tmp/sdks
           git -C /tmp/sdks sparse-checkout set iPhoneOS16.5.sdk
           mv /tmp/sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
 
       - name: Build rootless .deb
-        run: gmake package FINALPACKAGE=1
+        run: make package FINALPACKAGE=1
 
       - name: Đặt tên file .deb
         run: |
@@ -40,6 +37,6 @@ jobs:
         with:
           tag_name: v${{ env.VER }}-b${{ github.run_number }}
           name: HTPNBar ${{ env.VER }} (bản build ${{ github.run_number }})
-          body: "Tải thẳng file .deb bên dưới, mở bằng Filza hoặc Sileo để cài."
+          body: "Tải file .deb bên dưới, mở bằng Filza hoặc Sileo để cài."
           files: HTPNBar_${{ env.VER }}.deb
           make_latest: true
