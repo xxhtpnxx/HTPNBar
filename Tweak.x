@@ -2073,6 +2073,9 @@ static void HTPNHookSetActive(id self, SEL _cmd, NSInteger n) {
 
 %ctor {
     @autoreleasepool {
+        // Khong chay trong app extension (.appex) - mấy tiến trình nền không có thanh trạng thái
+        NSString *bpath = NSBundle.mainBundle.bundlePath;
+        if ([bpath hasSuffix:@".appex"] || [bpath containsString:@".appex/"]) return;
         gIsSB = [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"];
         gBars = [NSHashTable weakObjectsHashTable];
         gStatusBars = [NSHashTable weakObjectsHashTable];
