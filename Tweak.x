@@ -1062,9 +1062,10 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                 // Chu con lai (khong phai gio, 5G, % pin) nam ben trai thanh trang thai:
                 // - Man hinh khoa (scr==1): ten nha mang (Viettel...) -> an theo S_HIDECARRIER
                 // - Trong app / man hinh chinh: nut quay lai ung dung (ten app truoc) -> an theo S_HIDEBACK
-                CGRect fr = HTPNRawRect(v, sb);
+                UIView *sbv = HTPNStatusBarOf(v);
+                CGRect fr = sbv ? HTPNRawRect(v, sbv) : v.frame;
                 // Nut quay lai nam ben trai; co dau mui ten thi chac chan la no, du o dau
-                BOOL leftSide = CGRectGetMidX(fr) < sb.bounds.size.width * 0.6 || HTPNIsBackText(l.text);
+                BOOL leftSide = (!sbv || CGRectGetMidX(fr) < sbv.bounds.size.width * 0.6) || HTPNIsBackText(l.text);
                 float want = 1;
                 if (scr == 1) { if (gS[S_HIDECARRIER]) want = 0; }
                 else if (leftSide && gS[S_HIDEBACK]) want = 0;                 // chu ben trai trong app = nut quay lai
@@ -1670,7 +1671,7 @@ static NSMutableArray<UIView *> *gInfoTabs = nil;
     UIColor *ring = HTPNBatteryColor();
 
     UIView *head = [UIView new];
-    CGFloat R = 38, SW = 8, C = R + SW, cir = 2 * M_PI * R;
+    CGFloat R = 38, SW = 8, C = R + SW;
     UIView *ringBox = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 2 * C, 2 * C)];
     CAShapeLayer *track = [CAShapeLayer layer];
     track.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(C, C) radius:R startAngle:0 endAngle:2 * M_PI clockwise:YES].CGPath;

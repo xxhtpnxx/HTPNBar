@@ -7,7 +7,7 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = HTPNBar
 HTPNBar_FILES = Tweak.x Lunar.c HTPNBatteryGlyph.m
-HTPNBar_CFLAGS = -fobjc-arc
+HTPNBar_CFLAGS = -fobjc-arc -Wno-error
 HTPNBar_FRAMEWORKS = UIKit IOKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk

@@ -8,7 +8,7 @@ HTPNBarPrefs_FILES = HTPNRootListController.m HTPNBatteryGlyphPrefs.m
 HTPNBarPrefs_FRAMEWORKS = UIKit
 HTPNBarPrefs_PRIVATE_FRAMEWORKS = Preferences
 HTPNBarPrefs_INSTALL_PATH = /Library/PreferenceBundles
-HTPNBarPrefs_CFLAGS = -fobjc-arc
+HTPNBarPrefs_CFLAGS = -fobjc-arc -Wno-error
 
 include $(THEOS_MAKE_PATH)/bundle.mk
 
