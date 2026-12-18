@@ -16,12 +16,6 @@ jobs:
       - name: Cài Theos (Linux toolchain)
         uses: Randomblock1/theos-action@v1
 
-      - name: Tải SDK iOS 16.5
-        run: |
-          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks /tmp/sdks
-          git -C /tmp/sdks sparse-checkout set iPhoneOS16.5.sdk
-          mv /tmp/sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
-
       - name: Build rootless .deb
         run: make package FINALPACKAGE=1
 
