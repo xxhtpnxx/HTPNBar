@@ -95,7 +95,8 @@ static BOOL HTPNIsCC(UIView *v) {
     }
     return NO;
 }
-#define SBON(sb) (ON && !HTPNIsCC(sb))
+// Trung tam dieu khien giờ cũng tô giống màn hình chính/khoá (theo yêu cầu)
+#define SBON(sb) (ON)
 
 // Do lech len/xuong (buoc 0.1 diem) cua mot phan tren mot man hinh
 // Man hinh khoa / trong app "giong man hinh chinh" thi dung chung vi tri cua man hinh chinh
@@ -811,14 +812,34 @@ static void HTPNUpdateIcons(UIView *sb) {
         [sb addSubview:box];
         objc_setAssociatedObject(sb, &kIconsKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    BOOL show = SBON(sb) && gS[S_ICONS_ON] && sb.bounds.size.height >= 44;
+    // Khi thanh trang thai chua co kich thuoc (dang chuyen app / xoay may) thi
+    // bo qua lan layout nay, tranh tinh ra toa do am lam icon nhay sang trai roi mat
+    BOOL show = SBON(sb) && gS[S_ICONS_ON] && sb.bounds.size.height >= 44 && sb.bounds.size.width >= 60;
     box.hidden = !show;
     if (!show) return;
 
     CGFloat size = HTPNClamp(gS[S_ICONSIZE], 6, 16);
+    // Tinh trang thai icon ngay trong tien trinh hien tai (moi app deu co currentData)
+    // de icon khong phu thuoc vao SpringBoard dong bo sang -> het canh "bat ma khong hien"
+    id data = HTPNGet(sb, @"currentData") ?: HTPNGet(sb, @"currentAggregatedData");
+    uint64_t raw = 0;
+    if (HTPNEntryOn(data, @"rotationLockEntry")) raw |= 1 << 0;
+    if (HTPNEntryOn(data, @"bluetoothEntry")) raw |= 1 << 1;
+    if (HTPNEntryOn(data, @"locationEntry")) raw |= 1 << 2;
+    if (HTPNEntryOn(data, @"alarmEntry")) raw |= 1 << 3;
+    if (HTPNEntryOn(data, @"quietModeEntry") || HTPNEntryOn(data, @"doNotDisturbEntry") || HTPNEntryOn(data, @"focusEntry")) raw |= 1 << 4;
+    if (HTPNEntryOn(data, @"airplaneModeEntry")) raw |= 1 << 5;
+    if (HTPNEntryOn(data, @"vpnEntry")) raw |= 1 << 6;
+    if (NSProcessInfo.processInfo.lowPowerModeEnabled) raw |= 1 << 7;
+    // Trong SpringBoard bo sung nguon chinh xac hon cho vai icon
+    if (gIsSB) {
+        if (HTPNGetBool(HTPNGet((id)objc_getClass("SBOrientationLockManager"), @"sharedInstance"), @"isUserLocked")) raw |= 1 << 0;
+        if (HTPNGetBool(HTPNGet((id)objc_getClass("BluetoothManager"), @"sharedInstance"), @"enabled")) raw |= 1 << 1;
+        if (HTPNGetBool(HTPNGet((id)objc_getClass("SBAirplaneModeController"), @"sharedInstance"), @"isInAirplaneMode")) raw |= 1 << 5;
+    }
     uint64_t mask = 0;
     for (int bit = 0; bit < 8; bit++)
-        if (((gS[S_ICONSTATE] >> bit) & 1) && gS[S_IC_ROT + bit]) mask |= 1ULL << bit;
+        if (((raw >> bit) & 1) && gS[S_IC_ROT + bit]) mask |= 1ULL << bit;
     NSMutableString *sig = [NSMutableString stringWithFormat:@"%llx-%llx-%llx-%llx-%llu-%llu-%g-%llu", mask, gS[S_ICONCOLOR], gS[S_COLB11],
                      gS[S_COLC11], gS[S_GRAD11], gS[S_GRADDIR], size, gS[S_ICSPLIT]];
     for (int i = 0; i < 8; i++) [sig appendFormat:@"-%llx", gS[S_ICC0 + i]];
