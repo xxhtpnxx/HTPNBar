@@ -283,14 +283,24 @@ static void HTPNGlyphGradient(CGContextRef ctx, NSArray<UIColor *> *colors, CGRe
         }
         default: break;
     }
-    // Dang sac: ve tia set CHINH GIUA than pin (ap cho moi kieu icon)
-    if (self.charging) {
+    // Dang sac: ve tia set CHINH GIUA than pin theo dung khung tung kieu
+    if (self.charging && self.style != 16) {        // kieu 16 ban than da la tia set
         CGRect body;
-        if (self.style == 20) body = b;                               // oval full khung
-        else if (self.style == 21) body = CGRectMake(0, 2.5, w, h - 2.5);  // pin doc, num o tren
-        else body = CGRectMake(0.5, 0.5, w - 3.0, h - 1);             // pin ngang, num ben phai
+        switch (self.style) {
+            case 4: case 5: case 10:                 // pin DOC, num o tren
+                body = CGRectMake(0.5, 2, w - 1, h - 2.5); break;
+            case 21:                                 // pin doc, num o tren (full rong)
+                body = CGRectMake(0, 2.5, w, h - 2.5); break;
+            case 17:                                 // ngang dac
+                body = CGRectMake(0, 0, w - 3, h); break;
+            case 2: case 3: case 7: case 8: case 9: case 18: case 19:  // ngang, num ben phai
+                body = CGRectMake(0.5, 0.5, w - 3.5, h - 1); break;
+            default:                                 // tron / oval / giot / tim...
+                body = b; break;
+        }
         CGFloat cx = CGRectGetMidX(body), cy = CGRectGetMidY(body);
         CGFloat bh = body.size.height * 0.82, bw = bh * 0.6;
+        if (bw > body.size.width * 0.85) { bw = body.size.width * 0.85; bh = bw / 0.6; }
         CGFloat x0 = cx - bw / 2, y0 = cy - bh / 2;
         CGFloat nx[6] = {0.52, 0.08, 0.40, 0.30, 0.90, 0.56};
         CGFloat ny[6] = {0.00, 0.56, 0.56, 1.00, 0.40, 0.40};
