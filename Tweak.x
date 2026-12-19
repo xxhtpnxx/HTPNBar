@@ -737,7 +737,8 @@ static UIColor *HTPNBatteryColor(void) {
         CGFloat gap = 1.0, bw = (w - gap * (n - 1)) / n;
         for (NSInteger i = 0; i < n; i++) {
             CGFloat bh = h * (0.45 + 0.55 * i / MAX(1, n - 1));
-            UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(i * (bw + gap), h - bh, bw, bh) cornerRadius:MIN(2.2, bw * 0.45)];
+            // Vuong canh (khong bo tron)
+            UIBezierPath *p = [UIBezierPath bezierPathWithRect:CGRectMake(i * (bw + gap), h - bh, bw, bh)];
             [[self colorAt:i on:i < self.active] setFill];
             [p fill];
         }
