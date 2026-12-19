@@ -1036,19 +1036,19 @@ static void HTPNUpdateSignalGlyph(UIView *v) {
     if (v.layer.opacity != 0) v.layer.opacity = 0;
     g.hidden = !visible;
     g.wifi = wifi;
-    // SIM2 = cum song di dong nam ben phai nhat (khi co >= 2 cum)
+    // SIM2 = cum song di dong nam DUOI (2 SIM xep chong doc); cum tren la SIM1 giu nguyen
     BOOL secondary = NO;
     if (!wifi) {
         NSMutableArray *sigs = [NSMutableArray array];
         HTPNFindAll(sb, objc_getClass("_UIStatusBarSignalView"), sigs);
-        NSInteger cells = 0; CGFloat myX = [v convertPoint:CGPointZero toView:sb].x, maxX = -1e9;
+        NSInteger cells = 0; CGFloat myY = [v convertPoint:CGPointZero toView:sb].y, maxY = -1e9;
         for (UIView *s in sigs) {
             if (HTPNIsWifiView(s)) continue;
             cells++;
-            CGFloat sx = [s convertPoint:CGPointZero toView:sb].x;
-            if (sx > maxX) maxX = sx;
+            CGFloat sy = [s convertPoint:CGPointZero toView:sb].y;
+            if (sy > maxY) maxY = sy;
         }
-        if (cells >= 2 && myX >= maxX - 0.5) secondary = YES;
+        if (cells >= 2 && myY >= maxY - 0.5) secondary = YES;
     }
     g.secondary = secondary;
     g.bars = HTPNIntProp(v, @"numberOfBars", wifi ? 3 : 4);
