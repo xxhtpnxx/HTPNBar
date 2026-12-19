@@ -79,6 +79,11 @@ static int HTPNScreenOf(UIView *v) {
     UIView *sb = v;
     Class sbc = objc_getClass("_UIStatusBar");
     while (sb && ![sb isKindOfClass:sbc]) sb = sb.superview;
+    // Trung tam dieu khien: dung y het vi tri man hinh chinh -> keo len khong bi xe dich
+    for (UIView *p = sb ?: v; p; p = p.superview) {
+        NSString *n = NSStringFromClass(p.class);
+        if ([n hasPrefix:@"CCUI"] || [n containsString:@"ControlCenter"]) return 0;
+    }
     for (UIView *p = sb ?: v; p; p = p.superview) {
         NSString *n = NSStringFromClass(p.class);
         if ([n containsString:@"CoverSheet"] || [n containsString:@"DashBoard"] || [n containsString:@"LockScreen"]) return 1;
@@ -1095,6 +1100,11 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                     UIFont *t = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(l.font.pointSize), gS[S_TIMEWEIGHT]);
                     if (![l.font.fontName isEqual:t.fontName] || fabs(l.font.pointSize - t.pointSize) > 0.01) l.font = t;
                 }
+            } else if ([l.text isKindOfClass:NSString.class] && [l.text containsString:@"%"]) {
+                // Chu "%" pin goc (hay hien rieng trong Control Center): an di khi
+                // dang dung kieu pin tuy chinh de khong bi lap voi chu % cua minh
+                float want = gS[S_BATMODE] != 1 ? 0 : 1;
+                if (l.layer.opacity != want) l.layer.opacity = want;
             }
         }
         HTPNWalk(v, dx, scr, tdx);
