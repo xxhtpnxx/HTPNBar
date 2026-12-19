@@ -18,6 +18,7 @@
 @property (nonatomic, assign) CGPoint gradEnd;
 @property (nonatomic, strong) UIColor *textColor;
 @property (nonatomic, strong) UIFont *font;
+@property (nonatomic, assign) BOOL charging;   // dang sac: ve tia set trong vien pin
 + (CGSize)sizeForStyle:(NSInteger)style;
 + (BOOL)textInsideStyle:(NSInteger)style;
 + (NSInteger)styleCount;

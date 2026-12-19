@@ -1253,10 +1253,12 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
     if (showLabel) {
         l.hidden = NO;
         l.font = HTPNFont(gS[S_PILLFONT], 13, gS[S_PILLWEIGHT]);
-        l.text = textInside ? @"\u26A1" : [NSString stringWithFormat:@"%@%d%%", charging ? @"\u26A1" : @"", (int)lroundf(lv * 100)];
+        // Dang sac: tia set ve TRONG vien pin (ben duoi), khong con ghep vao chu %
+        l.text = textInside ? @"\u26A1" : [NSString stringWithFormat:@"%d%%", (int)lroundf(lv * 100)];
         [l sizeToFit];
         ls = l.bounds.size;
-        l.textColor = gS[S_PCTAUTO] ? HTPNLevelColor() : HTPNColor(gS[S_PCTCOLOR]);   // chu % co mau rieng
+        // Dang sac: chu % doi mau theo mau vien pin (= mau ruot)
+        l.textColor = charging ? c : (gS[S_PCTAUTO] ? HTPNLevelColor() : HTPNColor(gS[S_PCTCOLOR]));
         l.frame = CGRectMake(right - ls.width + HTPNOffXK(scr, OFF_PCT), midY - ls.height / 2 + HTPNOffK(scr, OFF_PCT), ls.width, ls.height);
         right -= ls.width + 3;
         used += ls.width + 3;
@@ -1269,7 +1271,8 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
         g.style = mode;
         g.level = lv;
         g.color = c;
-        g.borderColor = HTPNColor(gS[S_BATBORDER]);
+        g.charging = charging && !textInside;    // ve tia set trong vien pin khi sac
+        g.borderColor = c;                        // vien = mau ruot
         g.gradColors = HTPNGradColors(S_BATTERY);
         g.grad = !autoColor && HTPNGradOn(S_BATTERY);
         CGPoint gp0, gp1;
