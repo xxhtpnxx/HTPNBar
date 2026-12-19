@@ -79,11 +79,6 @@ static int HTPNScreenOf(UIView *v) {
     UIView *sb = v;
     Class sbc = objc_getClass("_UIStatusBar");
     while (sb && ![sb isKindOfClass:sbc]) sb = sb.superview;
-    // Trung tam dieu khien: dung y het vi tri man hinh chinh -> keo len khong bi xe dich
-    for (UIView *p = sb ?: v; p; p = p.superview) {
-        NSString *n = NSStringFromClass(p.class);
-        if ([n hasPrefix:@"CCUI"] || [n containsString:@"ControlCenter"]) return 0;
-    }
     for (UIView *p = sb ?: v; p; p = p.superview) {
         NSString *n = NSStringFromClass(p.class);
         if ([n containsString:@"CoverSheet"] || [n containsString:@"DashBoard"] || [n containsString:@"LockScreen"]) return 1;
@@ -100,8 +95,8 @@ static BOOL HTPNIsCC(UIView *v) {
     }
     return NO;
 }
-// Trung tam dieu khien giờ cũng tô giống màn hình chính/khoá (theo yêu cầu)
-#define SBON(sb) (ON)
+// Trung tam dieu khien co thanh trang thai rut gon (khong gio/song/wifi) -> de nguyen goc
+#define SBON(sb) (ON && !HTPNIsCC(sb))
 
 // Do lech len/xuong (buoc 0.1 diem) cua mot phan tren mot man hinh
 // Man hinh khoa / trong app "giong man hinh chinh" thi dung chung vi tri cua man hinh chinh
