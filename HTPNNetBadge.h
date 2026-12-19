@@ -4,11 +4,17 @@
 
 static inline NSArray<NSString *> *HTPNNetStyleNames(void) {
     return @[@"Gốc iOS", @"Chữ đậm", @"Ô nền bo tròn", @"Viền bo tròn", @"Số to, chữ nhỏ (5ᴳ)",
-             @"Chấm tròn phía trước", @"Ngoặc vuông [5G]", @"Chữ nghiêng", @"Ô nền vuông", @"Gạch chân", @"Nền mờ cùng màu"];
+             @"Chấm tròn phía trước", @"Ngoặc vuông [5G]", @"Chữ nghiêng", @"Ô nền vuông", @"Gạch chân", @"Nền mờ cùng màu",
+             @"5G kèm sóng (đậm)"];
+}
+
+// Kieu 11: chu 5G co kem 3 vach song hinh quat (chi khi text co "5G")
+static inline BOOL HTPNNetHas5G(NSString *t) {
+    return t && [t rangeOfString:@"5G" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
 static inline UIFont *HTPNNetFont(NSInteger style, CGFloat fs) {
-    UIFont *f = [UIFont systemFontOfSize:fs weight:style == 1 ? UIFontWeightHeavy : UIFontWeightBold];
+    UIFont *f = [UIFont systemFontOfSize:fs weight:(style == 1 || style == 11) ? UIFontWeightHeavy : UIFontWeightBold];
     if (style == 7) {
         UIFontDescriptor *d = [f.fontDescriptor fontDescriptorWithSymbolicTraits:UIFontDescriptorTraitBold | UIFontDescriptorTraitItalic];
         if (d) f = [UIFont fontWithDescriptor:d size:fs];
@@ -50,6 +56,7 @@ static inline CGSize HTPNNetBadgeSize(NSInteger style, NSString *t, CGFloat fs) 
         }
         case 5: return CGSizeMake(ts.width + ceil(fs * 0.6), ts.height);
         case 9: return CGSizeMake(ts.width, ts.height + 2);
+        case 11: return HTPNNetHas5G(t) ? CGSizeMake(ts.width + 2 + ceil(ts.height * 0.62), ts.height) : ts;
         default: return ts;
     }
 }
@@ -90,6 +97,25 @@ static inline void HTPNDrawNetBadge(NSInteger style, NSString *t, UIColor *c, CG
         [c setFill];
         [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(r.origin.x + 0.5, midY - dr, dr * 2, dr * 2)] fill];
         [txt drawAtPoint:CGPointMake(CGRectGetMaxX(r) - ts.width, midY - ts.height / 2) withAttributes:at];
+        return;
+    }
+    if (style == 11) {
+        CGFloat ty = midY - ts.height / 2;
+        [txt drawAtPoint:CGPointMake(r.origin.x, ty) withAttributes:at];
+        if (HTPNNetHas5G(t)) {
+            CGFloat aR = ts.height * 0.6;
+            CGFloat ax = r.origin.x + ts.width + 2;
+            CGPoint ac = CGPointMake(ax, ty + aR);     // tam goc duoi-trai -> song toa len goc phai
+            CGFloat lw = MAX(1.0, aR * 0.22);
+            [c setStroke];
+            for (NSInteger i = 0; i < 3; i++) {
+                CGFloat rr = lw / 2 + (aR - lw) / 3.0 * (i + 0.5);
+                UIBezierPath *ap = [UIBezierPath bezierPathWithArcCenter:ac radius:rr startAngle:-M_PI_2 endAngle:0 clockwise:YES];
+                ap.lineWidth = lw;
+                ap.lineCapStyle = kCGLineCapRound;
+                [ap stroke];
+            }
+        }
         return;
     }
     CGFloat ty = style == 9 ? r.origin.y : midY - ts.height / 2;

@@ -972,37 +972,6 @@ static void HTPNTrack(UIView *sb, UIView *v) {
 }
 @end
 
-// 3 vach song hinh quat (nhu logo 5G), ve o goc tren phai chu 5G
-@interface HTPNNetArcsView : UIView
-@property (nonatomic, strong) UIColor *color;
-@end
-@implementation HTPNNetArcsView
-- (instancetype)initWithFrame:(CGRect)f {
-    if ((self = [super initWithFrame:f])) {
-        self.opaque = NO;
-        self.backgroundColor = UIColor.clearColor;
-        self.userInteractionEnabled = NO;
-        self.contentMode = UIViewContentModeRedraw;
-    }
-    return self;
-}
-- (void)drawRect:(CGRect)rect {
-    CGFloat w = self.bounds.size.width, h = self.bounds.size.height;
-    CGPoint c = CGPointMake(w * 0.12, h * 0.88);          // tam o goc duoi-trai
-    CGFloat R = MIN(w, h) * 0.92;
-    CGFloat lw = R * 0.17;                                  // do day net
-    CGFloat band = (R - lw) / 3.0;
-    [(self.color ?: UIColor.whiteColor) setStroke];
-    for (NSInteger i = 0; i < 3; i++) {
-        CGFloat r = lw / 2 + band * (i + 0.5);
-        UIBezierPath *p = [UIBezierPath bezierPathWithArcCenter:c radius:r startAngle:-M_PI_2 endAngle:0 clockwise:YES];
-        p.lineWidth = lw;
-        p.lineCapStyle = kCGLineCapRound;
-        [p stroke];
-    }
-}
-@end
-
 // Chu 5G: kieu 1..10 thi an chu goc va ve ban rieng tai cho do
 static void HTPNUpdateNetBadge(UILabel *l) {
     UIView *sb = HTPNStatusBarOf(l);
@@ -1036,37 +1005,6 @@ static void HTPNUpdateNetBadge(UILabel *l) {
     b.frame = CGRectMake(CGRectGetMaxX(r) - sz.width - dx + HTPNOffXK(scr, OFF_NET),
                          CGRectGetMidY(r) - sz.height / 2 + HTPNOffK(scr, OFF_NET), sz.width, sz.height);
     [b setNeedsDisplay];
-}
-
-// Ve 3 vach song o goc tren-phai chu 5G (chi khi dang dung kieu chu thuong, style 0)
-static void HTPNUpdateNetArcs(UILabel *l) {
-    UIView *sb = HTPNStatusBarOf(l);
-    HTPNNetArcsView *a = objc_getAssociatedObject(l, &kNetArcsKey);
-    BOOL want = sb && SBON(sb) && gS[S_NETSTYLE] == 0 && !gS[S_NETHIDE] && HTPNIsNetType(l.text);
-    if (!want) { if (a) a.hidden = YES; return; }
-    if (!a) {
-        a = [[HTPNNetArcsView alloc] initWithFrame:CGRectZero];
-        objc_setAssociatedObject(l, &kNetArcsKey, a, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    if (a.superview != sb) [sb addSubview:a];
-    HTPNTrack(sb, a);
-    BOOL visible = !l.hidden && l.window != nil;
-    for (UIView *p = l.superview; visible && p && p != sb; p = p.superview)
-        if (p.hidden || p.alpha < 0.01) visible = NO;
-    a.hidden = !visible;
-    a.color = HTPNColor(gS[S_NET]);
-    CGFloat fs = l.font.pointSize;
-    CGFloat as = fs * 0.75;
-    CGRect r = HTPNRawRect(l, sb);
-    int scr = HTPNScreenOf(sb);
-    CGFloat dx = [objc_getAssociatedObject(sb, &kShiftKey) doubleValue];
-    CGFloat ox = -dx + HTPNOffXK(scr, OFF_NET), oy = HTPNOffK(scr, OFF_NET);
-    // Chong len goc tren-phai cua chu 5G
-    CGFloat x = CGRectGetMaxX(r) + ox - as * 0.62;
-    CGFloat y = CGRectGetMinY(r) + oy - as * 0.20;
-    a.frame = CGRectMake(x, y, as, as);
-    [sb bringSubviewToFront:a];
-    [a setNeedsDisplay];
 }
 
 // Cot song / Wi-Fi: khi bat "moi vach mot mau" thi an hinh goc va ve ban rieng
@@ -1133,11 +1071,8 @@ static void HTPNWalk(UIView *root, CGFloat dx, int scr, CGFloat tdx) {
                 float want = gS[S_NETHIDE] ? 0 : 1;
                 if (l.layer.opacity != want) l.layer.opacity = want;
                 HTPNUpdateNetBadge(l);
-                HTPNUpdateNetArcs(l);
-                // Chu 5G/LTE: lam dam han (giong logo), giu kich thuoc tuy chon neu co
-                CGFloat nsz = gS[S_NETSIZE] > 0 ? MIN(24, (CGFloat)gS[S_NETSIZE]) : l.font.pointSize;
-                UIFont *nf = [UIFont systemFontOfSize:nsz weight:UIFontWeightHeavy];
-                if (![l.font.fontName isEqual:nf.fontName] || fabs(l.font.pointSize - nsz) > 0.01) l.font = nf;
+                if (gS[S_NETSIZE] > 0 && fabs(l.font.pointSize - MIN(24, (CGFloat)gS[S_NETSIZE])) > 0.01)
+                    l.font = [l.font fontWithSize:MIN(24, (CGFloat)gS[S_NETSIZE])];
                 HTPNShift(v, -dx + HTPNOffXK(scr, OFF_NET), HTPNOffK(scr, OFF_NET));
             } else if (objc_getAssociatedObject(v, &kTimeKey)) {
                 HTPNShift(v, tdx + HTPNOffXK(scr, OFF_TIME), HTPNOffK(scr, OFF_TIME));
@@ -2124,8 +2059,8 @@ static void HTPNInstallGestures(UIView *sb) {
 - (void)setFont:(UIFont *)f {
     if (ON && HTPN_TIME_CUSTOM && f && objc_getAssociatedObject(self, &kTimeKey))
         f = HTPNFont(gS[S_TIMEFONT], HTPN_TIME_PT(f.pointSize), gS[S_TIMEWEIGHT]);
-    else if (ON && f && HTPNIsNetType([self text]))
-        f = [UIFont systemFontOfSize:(gS[S_NETSIZE] > 0 ? MIN(24, (CGFloat)gS[S_NETSIZE]) : f.pointSize) weight:UIFontWeightHeavy];
+    else if (ON && f && gS[S_NETSIZE] > 0 && HTPNIsNetType([self text]))
+        f = [f fontWithSize:MIN(24, (CGFloat)gS[S_NETSIZE])];
     %orig(f);
 }
 %end
