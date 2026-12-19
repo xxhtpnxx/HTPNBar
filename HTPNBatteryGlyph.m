@@ -283,12 +283,14 @@ static void HTPNGlyphGradient(CGContextRef ctx, NSArray<UIColor *> *colors, CGRe
         }
         default: break;
     }
-    // Dang sac: ve tia set trong than pin (ap cho moi kieu icon)
+    // Dang sac: ve tia set CHINH GIUA than pin (ap cho moi kieu icon)
     if (self.charging) {
-        BOOL vertical = (self.style == 20 || self.style == 21);
-        CGFloat cx = vertical ? w / 2 : (w - 3) / 2;
-        CGFloat cy = vertical ? h / 2 + 1 : h / 2;
-        CGFloat bh = h * 0.80, bw = bh * 0.62;
+        CGRect body;
+        if (self.style == 20) body = b;                               // oval full khung
+        else if (self.style == 21) body = CGRectMake(0, 2.5, w, h - 2.5);  // pin doc, num o tren
+        else body = CGRectMake(0.5, 0.5, w - 3.0, h - 1);             // pin ngang, num ben phai
+        CGFloat cx = CGRectGetMidX(body), cy = CGRectGetMidY(body);
+        CGFloat bh = body.size.height * 0.82, bw = bh * 0.6;
         CGFloat x0 = cx - bw / 2, y0 = cy - bh / 2;
         CGFloat nx[6] = {0.52, 0.08, 0.40, 0.30, 0.90, 0.56};
         CGFloat ny[6] = {0.00, 0.56, 0.56, 1.00, 0.40, 0.40};
