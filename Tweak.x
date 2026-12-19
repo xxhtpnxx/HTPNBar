@@ -512,9 +512,10 @@ static NSString *HTPNSpeedText(void) {
 static UIColor *HTPNOffBar(UIColor *own) {
     CGFloat a = MAX(0.1, MIN(0.6, gS[S_OFFALPHA] / 100.0));
     switch (gS[S_OFFMODE]) {
-        case 1: return [own colorWithAlphaComponent:a];
         case 2: return UIColor.clearColor;
-        default: return [UIColor colorWithWhite:1 alpha:a];
+        case 3: return [UIColor colorWithWhite:1 alpha:a];   // trang mo (chi hop nen toi)
+        // mac dinh & kieu 1: mo theo mau -> thay duoc tren moi nen (ke ca nen trang)
+        default: return [own colorWithAlphaComponent:MAX(0.3, a)];
     }
 }
 
@@ -707,6 +708,7 @@ static UIColor *HTPNBatteryColor(void) {
 
 @interface HTPNSignalGlyph : UIView
 @property (nonatomic, assign) BOOL wifi;
+@property (nonatomic, assign) BOOL secondary;   // SIM2: ve o vuong ngan bang nhau
 @property (nonatomic, assign) NSInteger bars;
 @property (nonatomic, assign) NSInteger active;
 @property (nonatomic, strong) NSArray<UIColor *> *colors;
@@ -735,10 +737,11 @@ static UIColor *HTPNBatteryColor(void) {
         NSInteger n = MAX(1, MIN(4, self.bars));
         // Thanh day hon (khe ho nho), bo goc tron -> giong song goc iOS
         CGFloat gap = 1.0, bw = (w - gap * (n - 1)) / n;
+        CGFloat cr = MIN(1.3, bw * 0.22);          // bo nhe
         for (NSInteger i = 0; i < n; i++) {
-            CGFloat bh = h * (0.45 + 0.55 * i / MAX(1, n - 1));
-            // Vuong canh (khong bo tron)
-            UIBezierPath *p = [UIBezierPath bezierPathWithRect:CGRectMake(i * (bw + gap), h - bh, bw, bh)];
+            // SIM2: moi o vuong ngan bang nhau; SIM1: cao dan theo muc song
+            CGFloat bh = self.secondary ? MIN(h, bw) : h * (0.45 + 0.55 * i / MAX(1, n - 1));
+            UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(i * (bw + gap), h - bh, bw, bh) cornerRadius:cr];
             [[self colorAt:i on:i < self.active] setFill];
             [p fill];
         }
@@ -1033,6 +1036,21 @@ static void HTPNUpdateSignalGlyph(UIView *v) {
     if (v.layer.opacity != 0) v.layer.opacity = 0;
     g.hidden = !visible;
     g.wifi = wifi;
+    // SIM2 = cum song di dong nam ben phai nhat (khi co >= 2 cum)
+    BOOL secondary = NO;
+    if (!wifi) {
+        NSMutableArray *sigs = [NSMutableArray array];
+        HTPNFindAll(sb, objc_getClass("_UIStatusBarSignalView"), sigs);
+        NSInteger cells = 0; CGFloat myX = [v convertPoint:CGPointZero toView:sb].x, maxX = -1e9;
+        for (UIView *s in sigs) {
+            if (HTPNIsWifiView(s)) continue;
+            cells++;
+            CGFloat sx = [s convertPoint:CGPointZero toView:sb].x;
+            if (sx > maxX) maxX = sx;
+        }
+        if (cells >= 2 && myX >= maxX - 0.5) secondary = YES;
+    }
+    g.secondary = secondary;
     g.bars = HTPNIntProp(v, @"numberOfBars", wifi ? 3 : 4);
     g.active = HTPNIntProp(v, @"numberOfActiveBars", g.bars);
     g.colors = wifi ? @[HTPNColor(gS[S_WIFI1]), HTPNColor(gS[S_WIFI2]), HTPNColor(gS[S_WIFI3])]
