@@ -1870,16 +1870,34 @@ static UIStackView *gWeatherCol = nil;
     ]];
     [col addArrangedSubview:head];
 
-    NSString *mAh = INFO2_CURRENT > 0 ? [NSString stringWithFormat:@"%u", INFO2_CURRENT] : @"—";
-    UIView *g1 = [self chip:@"Độ chai" value:INFO_VALID ? [NSString stringWithFormat:@"%u%%", INFO_HEALTH] : @"—" color:ring];
-    UIView *g2 = [self chip:@"Lần sạc" value:INFO_VALID ? [NSString stringWithFormat:@"%u", INFO_CYCLES] : @"—" color:UIColor.whiteColor];
-    UIView *g3 = [self chip:@"Nhiệt độ" value:INFO_VALID ? [NSString stringWithFormat:@"%.1f°", INFO_TEMP] : @"—" color:HTPNColor(0xEF9F27)];
-    UIView *g4 = [self chip:@"Dung lượng" value:[mAh stringByAppendingString:@" mAh"] color:UIColor.whiteColor];
+    // Du lieu dung luong
+    unsigned design = INFO2_DESIGN, curMax = INFO2_CURRENT;
+    unsigned health = INFO_HEALTH;
+    if (!health && design && curMax) health = (unsigned)lround(curMax * 100.0 / design);
+    unsigned remainNow = curMax ? (unsigned)lround(curMax * MAX(0, lv)) : 0;   // mAh con lai theo % hien tai
+    unsigned lostMah = (design && curMax && design >= curMax) ? (design - curMax) : 0;  // mAh mat do chai
+    NSString *dash = @"—";
+    #define MAHV(x) ((x) > 0 ? [NSString stringWithFormat:@"%u mAh", (x)] : dash)
+
+    UIView *g1 = [self chip:@"Sức khỏe pin" value:INFO_VALID || health ? [NSString stringWithFormat:@"%u%%", health] : dash color:ring];
+    UIView *g2 = [self chip:@"Lần sạc" value:INFO_VALID ? [NSString stringWithFormat:@"%u", INFO_CYCLES] : dash color:UIColor.whiteColor];
+    UIView *g3 = [self chip:@"Dung lượng gốc" value:MAHV(design) color:UIColor.whiteColor];
+    UIView *g4 = [self chip:@"Tối đa sau chai" value:MAHV(curMax) color:ring];
+    UIView *g5 = [self chip:@"Còn lại hiện tại" value:MAHV(remainNow) color:UIColor.whiteColor];
+    UIView *g6 = [self chip:@"Hao do chai" value:MAHV(lostMah) color:HTPNColor(0xEF9F27)];
+    UIView *g7 = [self chip:@"Nhiệt độ" value:INFO_VALID ? [NSString stringWithFormat:@"%.1f°", INFO_TEMP] : dash color:HTPNColor(0xEF9F27)];
+    NSString *vv = INFO2_VOLT > 0 ? [NSString stringWithFormat:@"%.2f V", INFO2_VOLT / 1000.0] : dash;
+    UIView *g8 = [self chip:@"Điện áp" value:vv color:UIColor.whiteColor];
     UIStackView *r1 = [[UIStackView alloc] initWithArrangedSubviews:@[g1, g2]];
     UIStackView *r2 = [[UIStackView alloc] initWithArrangedSubviews:@[g3, g4]];
-    for (UIStackView *rr in @[r1, r2]) { rr.spacing = 8; rr.distribution = UIStackViewDistributionFillEqually; }
+    UIStackView *r3 = [[UIStackView alloc] initWithArrangedSubviews:@[g5, g6]];
+    UIStackView *r4 = [[UIStackView alloc] initWithArrangedSubviews:@[g7, g8]];
+    for (UIStackView *rr in @[r1, r2, r3, r4]) { rr.spacing = 8; rr.distribution = UIStackViewDistributionFillEqually; }
     [col addArrangedSubview:r1];
     [col addArrangedSubview:r2];
+    [col addArrangedSubview:r3];
+    [col addArrangedSubview:r4];
+    #undef MAHV
     return col;
 }
 
