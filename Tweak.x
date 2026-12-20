@@ -2037,6 +2037,10 @@ static UIStackView *gWeatherCol = nil;
         [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor],
         [content.widthAnchor constraintEqualToAnchor:card.widthAnchor],
     ]];
+    // Cho the (scroll view) cao vua noi dung, bi gioi han boi rang buoc <=0.8 man hinh o tren
+    NSLayoutConstraint *cardH = [card.heightAnchor constraintEqualToAnchor:content.heightAnchor];
+    cardH.priority = 999;
+    cardH.active = YES;
 
     UIView *tabBar = [UIView new];
     tabBar.backgroundColor = HTPNDimW(0.05);
