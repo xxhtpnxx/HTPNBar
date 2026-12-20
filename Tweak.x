@@ -1,6 +1,7 @@
 // HTPNBar 1.2 - thanh trang thai tuy chinh (iOS 15-16, rootless)
 
 #import <UIKit/UIKit.h>
+#import <CoreLocation/CoreLocation.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
 #include <dlfcn.h>
@@ -1646,11 +1647,106 @@ static NSString *HTPNStorageString(void) {
 
 static UIColor *HTPNDimW(CGFloat a) { return [UIColor colorWithWhite:1 alpha:a]; }
 
+// ===== Thoi tiet 7 ngay (open-meteo, mien phi, khong can key) =====
+static NSString *HTPNWxEmoji(int code) {
+    if (code == 0) return @"☀️";
+    if (code <= 3) return @"⛅️";
+    if (code == 45 || code == 48) return @"🌫";
+    if (code >= 51 && code <= 57) return @"🌦";
+    if (code >= 61 && code <= 67) return @"🌧";
+    if (code >= 71 && code <= 77) return @"🌨";
+    if (code >= 80 && code <= 82) return @"🌦";
+    if (code >= 85 && code <= 86) return @"🌨";
+    if (code >= 95) return @"⛈";
+    return @"☁️";
+}
+
+@interface HTPNWeather : NSObject <CLLocationManagerDelegate>
+@property (nonatomic, strong) CLLocationManager *loc;
+@property (nonatomic, strong) NSDictionary *data;   // {cur, curCode, days:[{wd,emoji,max,min}]}
+@property (nonatomic, strong) NSDate *time;
+@property (nonatomic, assign) BOOL loading;
+@property (nonatomic, copy) void (^onUpdate)(void);
++ (instancetype)shared;
+- (void)refresh;
+@end
+
+@implementation HTPNWeather
++ (instancetype)shared {
+    static HTPNWeather *s; static dispatch_once_t o;
+    dispatch_once(&o, ^{ s = [HTPNWeather new]; });
+    return s;
+}
+- (void)refresh {
+    if (self.data && self.time && [[NSDate date] timeIntervalSinceDate:self.time] < 1800) {
+        if (self.onUpdate) self.onUpdate();   // con moi (<30 phut)
+        return;
+    }
+    if (self.loading) return;
+    self.loading = YES;
+    if (!self.loc) {
+        self.loc = [CLLocationManager new];
+        self.loc.delegate = self;
+        self.loc.desiredAccuracy = kCLLocationAccuracyKilometer;
+    }
+    @try { [self.loc requestWhenInUseAuthorization]; } @catch (__unused id e) {}
+    CLLocation *last = self.loc.location;
+    if (last) [self fetchForLat:last.coordinate.latitude lon:last.coordinate.longitude];
+    else { @try { [self.loc requestLocation]; } @catch (__unused id e) { self.loading = NO; } }
+}
+- (void)locationManager:(CLLocationManager *)m didUpdateLocations:(NSArray<CLLocation *> *)locs {
+    CLLocation *l = locs.lastObject;
+    if (l) [self fetchForLat:l.coordinate.latitude lon:l.coordinate.longitude];
+    else self.loading = NO;
+}
+- (void)locationManager:(CLLocationManager *)m didFailWithError:(NSError *)e {
+    self.loading = NO;
+    if (self.onUpdate) self.onUpdate();
+}
+- (void)fetchForLat:(double)lat lon:(double)lon {
+    NSString *u = [NSString stringWithFormat:@"https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7", lat, lon];
+    NSURLSessionDataTask *t = [[NSURLSession sharedSession] dataTaskWithURL:[NSURL URLWithString:u] completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+        NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
+        NSMutableDictionary *out = nil;
+        if ([j isKindOfClass:NSDictionary.class]) {
+            NSDictionary *cur = j[@"current"], *day = j[@"daily"];
+            NSArray *codes = day[@"weather_code"], *maxs = day[@"temperature_2m_max"], *mins = day[@"temperature_2m_min"], *times = day[@"time"];
+            if (codes.count) {
+                out = [NSMutableDictionary dictionary];
+                out[@"cur"] = @([cur[@"temperature_2m"] doubleValue]);
+                out[@"curCode"] = @([cur[@"weather_code"] intValue]);
+                NSMutableArray *days = [NSMutableArray array];
+                NSDateFormatter *in = [NSDateFormatter new]; in.dateFormat = @"yyyy-MM-dd";
+                NSArray *wd = @[@"CN", @"T2", @"T3", @"T4", @"T5", @"T6", @"T7"];
+                NSCalendar *cal = [NSCalendar currentCalendar];
+                for (NSUInteger i = 0; i < codes.count; i++) {
+                    NSString *wdl = @"";
+                    NSDate *dt = times.count > i ? [in dateFromString:times[i]] : nil;
+                    if (dt) { NSInteger w = [cal component:NSCalendarUnitWeekday fromDate:dt]; wdl = wd[(w - 1) % 7]; }
+                    [days addObject:@{ @"wd": i == 0 ? @"Nay" : wdl,
+                                       @"emoji": HTPNWxEmoji([codes[i] intValue]),
+                                       @"max": @([maxs[i] doubleValue]),
+                                       @"min": @([mins[i] doubleValue]) }];
+                }
+                out[@"days"] = days;
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.loading = NO;
+            if (out) { self.data = out; self.time = [NSDate date]; }
+            if (self.onUpdate) self.onUpdate();
+        });
+    }];
+    [t resume];
+}
+@end
+
 @interface HTPNInfoPanel : NSObject
 @end
 
 static UIWindow *gInfoWindow = nil;
 static NSMutableArray<UIView *> *gInfoTabs = nil;
+static UIStackView *gWeatherCol = nil;
 
 @implementation HTPNInfoPanel
 
@@ -1813,7 +1909,73 @@ static NSMutableArray<UIView *> *gInfoTabs = nil;
         w.hidden = YES;
         gInfoWindow = nil;
         gInfoTabs = nil;
+        gWeatherCol = nil;
+        [HTPNWeather shared].onUpdate = nil;
     }];
+}
+
++ (UIView *)wxDayRow:(NSDictionary *)d {
+    UIView *r = [UIView new];
+    UILabel *wd = [self lbl:d[@"wd"] size:13 color:HTPNDimW(0.8) weight:UIFontWeightMedium mono:NO];
+    UILabel *em = [self lbl:d[@"emoji"] size:17 color:UIColor.whiteColor weight:UIFontWeightRegular mono:NO];
+    UILabel *mx = [self lbl:[NSString stringWithFormat:@"%.0f°", [d[@"max"] doubleValue]] size:13 color:UIColor.whiteColor weight:UIFontWeightSemibold mono:YES];
+    UILabel *mn = [self lbl:[NSString stringWithFormat:@"%.0f°", [d[@"min"] doubleValue]] size:13 color:HTPNDimW(0.5) weight:UIFontWeightRegular mono:YES];
+    for (UILabel *l in @[wd, em, mx, mn]) l.translatesAutoresizingMaskIntoConstraints = NO;
+    [r addSubview:wd]; [r addSubview:em]; [r addSubview:mx]; [r addSubview:mn];
+    [NSLayoutConstraint activateConstraints:@[
+        [wd.leadingAnchor constraintEqualToAnchor:r.leadingAnchor],
+        [wd.centerYAnchor constraintEqualToAnchor:r.centerYAnchor],
+        [em.centerXAnchor constraintEqualToAnchor:r.centerXAnchor],
+        [em.centerYAnchor constraintEqualToAnchor:r.centerYAnchor],
+        [mn.trailingAnchor constraintEqualToAnchor:r.trailingAnchor],
+        [mn.centerYAnchor constraintEqualToAnchor:r.centerYAnchor],
+        [mx.trailingAnchor constraintEqualToAnchor:mn.leadingAnchor constant:-10],
+        [mx.centerYAnchor constraintEqualToAnchor:r.centerYAnchor],
+        [r.heightAnchor constraintEqualToConstant:30],
+    ]];
+    return r;
+}
+
++ (void)populateWeather {
+    UIStackView *col = gWeatherCol;
+    if (!col) return;
+    for (UIView *v in [col.arrangedSubviews copy]) { [col removeArrangedSubview:v]; [v removeFromSuperview]; }
+    HTPNWeather *wx = [HTPNWeather shared];
+    if (!wx.data) {
+        UILabel *l = [self lbl:(wx.loading ? @"Đang tải thời tiết…" : @"Chưa lấy được thời tiết (cần quyền vị trí)") size:13 color:HTPNDimW(0.6) weight:UIFontWeightRegular mono:NO];
+        l.textAlignment = NSTextAlignmentCenter; l.numberOfLines = 0;
+        [col addArrangedSubview:l];
+        return;
+    }
+    UIView *head = [UIView new];
+    UILabel *emo = [self lbl:HTPNWxEmoji([wx.data[@"curCode"] intValue]) size:36 color:UIColor.whiteColor weight:UIFontWeightRegular mono:NO];
+    UILabel *t = [self lbl:[NSString stringWithFormat:@"%.0f°C", [wx.data[@"cur"] doubleValue]] size:30 color:UIColor.whiteColor weight:UIFontWeightBold mono:YES];
+    UILabel *sub = [self lbl:@"Hiện tại" size:11 color:HTPNDimW(0.5) weight:UIFontWeightRegular mono:NO];
+    UIStackView *ts = [[UIStackView alloc] initWithArrangedSubviews:@[t, sub]];
+    ts.axis = UILayoutConstraintAxisVertical; ts.spacing = 1; ts.alignment = UIStackViewAlignmentLeading;
+    emo.translatesAutoresizingMaskIntoConstraints = NO; ts.translatesAutoresizingMaskIntoConstraints = NO;
+    [head addSubview:emo]; [head addSubview:ts];
+    [NSLayoutConstraint activateConstraints:@[
+        [emo.leadingAnchor constraintEqualToAnchor:head.leadingAnchor],
+        [emo.centerYAnchor constraintEqualToAnchor:head.centerYAnchor],
+        [ts.leadingAnchor constraintEqualToAnchor:emo.trailingAnchor constant:12],
+        [ts.centerYAnchor constraintEqualToAnchor:head.centerYAnchor],
+        [head.topAnchor constraintEqualToAnchor:head.topAnchor],
+        [head.heightAnchor constraintEqualToConstant:52],
+    ]];
+    [col addArrangedSubview:head];
+    for (NSDictionary *d in wx.data[@"days"]) [col addArrangedSubview:[self wxDayRow:d]];
+}
+
++ (UIView *)weatherTab {
+    UIStackView *col = [UIStackView new];
+    col.axis = UILayoutConstraintAxisVertical;
+    col.spacing = 6;
+    gWeatherCol = col;
+    [self populateWeather];
+    [HTPNWeather shared].onUpdate = ^{ [HTPNInfoPanel populateWeather]; };
+    [[HTPNWeather shared] refresh];
+    return col;
 }
 
 + (void)switchTab:(UIButton *)b {
@@ -1890,11 +2052,13 @@ static NSMutableArray<UIView *> *gInfoTabs = nil;
         [tabRow.leadingAnchor constraintEqualToAnchor:tabBar.leadingAnchor constant:4],
         [tabRow.trailingAnchor constraintEqualToAnchor:tabBar.trailingAnchor constant:-4],
     ]];
-    NSArray *titles = @[@"Pin", @"Máy", @"Mạng"];
+    NSArray *titles = @[@"Pin", @"Máy", @"Mạng", @"Thời tiết"];
     for (NSUInteger i = 0; i < titles.count; i++) {
         UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
         [b setTitle:titles[i] forState:UIControlStateNormal];
-        b.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+        b.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+        b.titleLabel.adjustsFontSizeToFitWidth = YES;
+        b.titleLabel.minimumScaleFactor = 0.8;
         b.tag = i;
         b.layer.cornerRadius = 9;
         [b setTitleColor:i == 0 ? UIColor.whiteColor : HTPNDimW(0.55) forState:UIControlStateNormal];
@@ -1906,9 +2070,9 @@ static NSMutableArray<UIView *> *gInfoTabs = nil;
     [content addArrangedSubview:tabBar];
 
     gInfoTabs = [NSMutableArray array];
-    UIView *pin = [self pinTab], *dev = [self deviceTab], *net = [self netTab];
-    for (UIView *t in @[pin, dev, net]) { [gInfoTabs addObject:t]; [content addArrangedSubview:t]; }
-    dev.hidden = YES; net.hidden = YES;
+    UIView *pin = [self pinTab], *dev = [self deviceTab], *net = [self netTab], *wx = [self weatherTab];
+    for (UIView *t in @[pin, dev, net, wx]) { [gInfoTabs addObject:t]; [content addArrangedSubview:t]; }
+    dev.hidden = YES; net.hidden = YES; wx.hidden = YES;
 
     UIStackView *actions = [UIStackView new];
     actions.spacing = 8; actions.distribution = UIStackViewDistributionFillEqually;
