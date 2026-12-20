@@ -1553,6 +1553,28 @@ static void HTPNPerform(NSInteger a) {
             UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"%@ (âm lịch %@)", [df stringFromDate:[NSDate date]], HTPNLunarText()];
             break;
         }
+        case 44:   // Xoa RAM = respring (cach giai phong RAM dang tin cay tren iOS)
+            if (!HTPNSendBool(HTPNShared("FBSystemService"), @"exitAndRelaunch:", YES)) {
+                pid_t pid;
+                const char *args[] = {"killall", "SpringBoard", NULL};
+                posix_spawn(&pid, "/var/jb/usr/bin/killall", NULL, NULL, (char *const *)args, NULL);
+            }
+            break;
+        case 45: {  // Xoa cache (gioi han quyen mobile + sandbox): don cache truy cap duoc
+            [[NSURLCache sharedURLCache] removeAllCachedResponses];
+            NSFileManager *fm = NSFileManager.defaultManager;
+            NSString *tmp = NSTemporaryDirectory();
+            for (NSString *f in [fm contentsOfDirectoryAtPath:tmp error:nil])
+                [fm removeItemAtPath:[tmp stringByAppendingPathComponent:f] error:nil];
+            NSString *base = @"/var/mobile/Containers/Data/Application";
+            for (NSString *u in [fm contentsOfDirectoryAtPath:base error:nil]) {
+                NSString *c = [NSString stringWithFormat:@"%@/%@/Library/Caches", base, u];
+                for (NSString *f in [fm contentsOfDirectoryAtPath:c error:nil])
+                    [fm removeItemAtPath:[c stringByAppendingPathComponent:f] error:nil];
+            }
+            if (gS[S_HAPTIC]) { UIImpactFeedbackGenerator *h = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium]; [h impactOccurred]; }
+            break;
+        }
         default: {
             NSArray *apps = @[@"com.apple.camera", @"com.apple.mobileslideshow", @"com.apple.mobilecal", @"com.apple.Preferences",
                               @"com.apple.calculator", @"com.apple.mobilenotes", @"com.apple.mobiletimer", @"com.apple.mobilesafari",
