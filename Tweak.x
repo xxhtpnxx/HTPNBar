@@ -1684,6 +1684,7 @@ static NSString *HTPNWxEmoji(int code) {
     }
     if (self.loading) return;
     self.loading = YES;
+    // Uu tien vi tri chinh xac neu san co; khong thi dinh vi theo IP (khong can quyen)
     if (!self.loc) {
         self.loc = [CLLocationManager new];
         self.loc.delegate = self;
@@ -1691,8 +1692,24 @@ static NSString *HTPNWxEmoji(int code) {
     }
     @try { [self.loc requestWhenInUseAuthorization]; } @catch (__unused id e) {}
     CLLocation *last = self.loc.location;
-    if (last) [self fetchForLat:last.coordinate.latitude lon:last.coordinate.longitude];
-    else { @try { [self.loc requestLocation]; } @catch (__unused id e) { self.loading = NO; } }
+    if (last && last.horizontalAccuracy > 0)
+        [self fetchForLat:last.coordinate.latitude lon:last.coordinate.longitude];
+    else
+        [self fetchIP];
+}
+- (void)fetchIP {
+    NSURL *u = [NSURL URLWithString:@"https://ipwho.is/?fields=latitude,longitude,success"];
+    NSURLSessionDataTask *t = [[NSURLSession sharedSession] dataTaskWithURL:u completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+        NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
+        NSNumber *lat = [j isKindOfClass:NSDictionary.class] ? j[@"latitude"] : nil;
+        NSNumber *lon = [j isKindOfClass:NSDictionary.class] ? j[@"longitude"] : nil;
+        if (lat && lon) {
+            [self fetchForLat:lat.doubleValue lon:lon.doubleValue];
+        } else {
+            dispatch_async(dispatch_get_main_queue(), ^{ self.loading = NO; if (self.onUpdate) self.onUpdate(); });
+        }
+    }];
+    [t resume];
 }
 - (void)locationManager:(CLLocationManager *)m didUpdateLocations:(NSArray<CLLocation *> *)locs {
     CLLocation *l = locs.lastObject;
