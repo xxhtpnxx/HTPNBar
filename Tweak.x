@@ -1295,6 +1295,7 @@ static CGFloat HTPNUpdateBattery(UIView *sb) {
 static void HTPNRefreshAll(void);
 
 static void HTPNInstallGestures(UIView *sb);
+static void HTPNUpdateRing(UIView *sb, int scr);
 
 static void HTPNLayoutStatusBar(UIView *sb) {
     static dispatch_once_t once;
@@ -1339,6 +1340,7 @@ static void HTPNLayoutStatusBar(UIView *sb) {
     if (SBON(sb)) HTPNWalk(sb, shift, scr, tdx);
     HTPNUpdateSpeedLabel(sb);
     HTPNUpdateIcons(sb);
+    HTPNUpdateRing(sb, scr);
     HTPNInstallGestures(sb);
 }
 
@@ -2267,6 +2269,10 @@ static void HTPNInstallGestures(UIView *sb) {
     if (on) sb.userInteractionEnabled = YES;
 }
 
+#pragma mark - Vong sang Dynamic Island
+
+#import "HTPNRing.h"
+
 #pragma mark - Hook
 
 %group StatusBarGroup
@@ -2383,6 +2389,7 @@ static void HTPNHookSetActive(id self, SEL _cmd, NSInteger n) {
                 HTPNReadAll();
                 gLastStorageScan = 0;
                 if (!gScreenOff) HTPNStartTimers();
+                HTPNRingWake();
             });
             // Hanh dong cu chi gui tu app
             int t5 = 0;
@@ -2397,8 +2404,10 @@ static void HTPNHookSetActive(id self, SEL _cmd, NSInteger n) {
                 gScreenOff = s != 0;
                 if (gScreenOff) HTPNStopTimers();
                 else HTPNStartTimers();
+                if (gScreenOff) HTPNRingUpdateAll(); else HTPNRingWake();
             });
-            dispatch_async(dispatch_get_main_queue(), ^{ HTPNStartTimers(); });
+            HTPNRingSetup();
+            dispatch_async(dispatch_get_main_queue(), ^{ HTPNStartTimers(); HTPNRingWake(); });
         }
     }
 }

@@ -9,6 +9,7 @@
 #define kHTPNNotifySpeed  "com.htpn.htpnbar.speed"    // toc do mang doi
 #define kHTPNNotifyPrefs  "com.htpn.htpnbar.prefs"    // trang Cai dat vua luu
 #define kHTPNNotifyAction "com.htpn.htpnbar.action"   // app nho SpringBoard lam hanh dong cu chi
+#define kHTPNNotifyRing   "com.htpn.htpnbar.ring"     // nut Xem thu vong sang
 #define kHTPNFlag         (1ULL << 63)
 #define kHTPNBias         1000                         // vi tri luu theo 0.1 diem, cong 1000 de khong am
 
@@ -55,6 +56,9 @@ enum {
     S_NETSIZE, S_NETHIDE, S_NETSTYLE,            // co chu 5G/LTE (0 = tu dong), an chu 5G/LTE, kieu chu 5G (0 = goc iOS)
     S_ICSPLIT, S_ICC0, S_ICC1, S_ICC2, S_ICC3, S_ICC4, S_ICC5, S_ICC6, S_ICC7,   // mau rieng tung bieu tuong
     S_OFFX_FIRST, S_OFFX_LAST = S_OFFX_FIRST + 3 * OFF_COUNT - 1,  // trai/phai, cung thu tu nhu len/xuong
+    S_RINGON, S_RINGPAL, S_RINGALPHA, S_RINGW,   // vong sang Dynamic Island: bat, bo mau 0..3, do sang %, do day (x10)
+    S_RINGGLOW, S_RINGNOTIF, S_RINGCHARGE, S_RINGDIM,   // quang sang, quay khi co thong bao, quay khi sac, tu mo bot
+    S_RINGX, S_RINGY, S_RINGDW, S_RINGDH,        // chinh khop: trai/phai, len/xuong, rong, cao (0.1 diem, cong kHTPNBias)
     S_PREF_COUNT,
     S_INFO = S_PREF_COUNT,   // dung luong | so lan sac | nhiet do | % pin chai
     S_SPEED,                 // KB/s xuong | KB/s len << 32
@@ -105,7 +109,9 @@ static NSString *const kHTPNKeys[S_PREF_COUNT] = {
     @"icFocusColor", @"icAirplaneColor", @"icVPNColor", @"icLowPowerColor",
     @"homeWeekdayX", @"homeTimeX", @"homeSepX", @"homeSpeedX", @"homeSignalX", @"homeWifiX", @"homeNetX", @"homeBatteryX", @"homePctX", @"homeIconsX", @"homePill1X", @"homePill2X", @"homePill3X", @"homePill4X", @"homePill5X", @"homePill6X",
     @"lockWeekdayX", @"lockTimeX", @"lockSepX", @"lockSpeedX", @"lockSignalX", @"lockWifiX", @"lockNetX", @"lockBatteryX", @"lockPctX", @"lockIconsX", @"lockPill1X", @"lockPill2X", @"lockPill3X", @"lockPill4X", @"lockPill5X", @"lockPill6X",
-    @"appWeekdayX", @"appTimeX", @"appSepX", @"appSpeedX", @"appSignalX", @"appWifiX", @"appNetX", @"appBatteryX", @"appPctX", @"appIconsX", @"appPill1X", @"appPill2X", @"appPill3X", @"appPill4X", @"appPill5X", @"appPill6X"
+    @"appWeekdayX", @"appTimeX", @"appSepX", @"appSpeedX", @"appSignalX", @"appWifiX", @"appNetX", @"appBatteryX", @"appPctX", @"appIconsX", @"appPill1X", @"appPill2X", @"appPill3X", @"appPill4X", @"appPill5X", @"appPill6X",
+    @"ringOn", @"ringPalette", @"ringAlpha", @"ringWidth", @"ringGlow", @"ringNotif", @"ringCharge", @"ringDim",
+    @"ringX", @"ringY", @"ringDW", @"ringDH"
 };
 
 static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
@@ -149,7 +155,9 @@ static const uint64_t kHTPNDefaults[S_PREF_COUNT] = {
     0, 0xFAC775, 0x378ADD, 0x5DCAA5, 0xEF9F27, 0x7F77DD, 0xF09595, 0x85B7EB, 0xFFCC00,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
     kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
-    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias,
+    1, 0, 60, 25, 1, 1, 1, 1,
+    kHTPNBias, kHTPNBias, kHTPNBias, kHTPNBias
 };
 
 // Cac cho co mau (thu tu khop voi S_COLB0.. va S_GRAD0..)
@@ -171,8 +179,9 @@ static inline uint64_t HTPNParseSlot(int i, id v) {
     }
     if ([v isKindOfClass:NSNumber.class]) {
         long long x = llround([v doubleValue]);
-        if ((i >= S_OFF_FIRST && i <= S_OFF_LAST) || (i >= S_OFFX_FIRST && i <= S_OFFX_LAST))
+        if ((i >= S_OFF_FIRST && i <= S_OFF_LAST) || (i >= S_OFFX_FIRST && i <= S_OFFX_LAST) || (i >= S_RINGX && i <= S_RINGDH))
             x = llround([v doubleValue] * 10) + kHTPNBias;
+        if (i == S_RINGW) x = llround([v doubleValue] * 10);
         return x < 0 ? 0 : (uint64_t)x;
     }
     return kHTPNDefaults[i];

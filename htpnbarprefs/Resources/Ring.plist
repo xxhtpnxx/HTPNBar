@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chỉ hiện trên máy có Dynamic Island (iPhone 14 Pro, 14 Pro Max). Tự ẩn ở màn hình khoá và khi bật nguồn điện thấp.</string>
+			<key>label</key>
+			<string>Vòng sáng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>ringOn</string>
+			<key>label</key>
+			<string>Bật vòng sáng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>detail</key>
+			<string>HTPNRingPicker</string>
+			<key>isController</key>
+			<true/>
+			<key>label</key>
+			<string>Bộ màu</string>
+			<key>sf</key>
+			<string>paintpalette.fill</string>
+			<key>tint</key>
+			<string>#D4537E</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>testRing</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xem thử hiệu ứng quay</string>
+			<key>sf</key>
+			<string>play.fill</string>
+			<key>tint</key>
+			<string>#1D9E75</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Độ sáng &amp; độ dày</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>60</integer>
+			<key>jump</key>
+			<integer>10</integer>
+			<key>key</key>
+			<string>ringAlpha</string>
+			<key>label</key>
+			<string>Độ sáng</string>
+			<key>max</key>
+			<integer>100</integer>
+			<key>min</key>
+			<integer>20</integer>
+			<key>step</key>
+			<integer>5</integer>
+			<key>suffix</key>
+			<string>%</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<real>2.5</real>
+			<key>jump</key>
+			<integer>1</integer>
+			<key>key</key>
+			<string>ringWidth</string>
+			<key>label</key>
+			<string>Độ dày</string>
+			<key>max</key>
+			<integer>5</integer>
+			<key>min</key>
+			<integer>1</integer>
+			<key>step</key>
+			<real>0.5</real>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>ringGlow</string>
+			<key>label</key>
+			<string>Quầng sáng toả ra</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Bình thường vòng đứng yên nên gần như không tốn pin. Khi có thông báo, vòng quay khoảng 5 giây rồi dừng. Không quay nếu iOS đang bật Giảm chuyển động.</string>
+			<key>label</key>
+			<string>Khi nào thì quay</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>ringNotif</string>
+			<key>label</key>
+			<string>Khi có thông báo</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>ringCharge</string>
+			<key>label</key>
+			<string>Khi đang sạc</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Sau 30 giây không có gì mới, vòng giảm còn một nửa độ sáng để hạn chế lưu hình trên màn OLED.</string>
+			<key>label</key>
+			<string>Bảo vệ màn hình</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>key</key>
+			<string>ringDim</string>
+			<key>label</key>
+			<string>Tự mờ bớt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Chỉ chỉnh nếu vòng bị lệch so với Dynamic Island.</string>
+			<key>label</key>
+			<string>Chỉnh cho khớp viền</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>1</integer>
+			<key>key</key>
+			<string>ringX</string>
+			<key>label</key>
+			<string>Trái / phải</string>
+			<key>max</key>
+			<integer>10</integer>
+			<key>min</key>
+			<integer>-10</integer>
+			<key>step</key>
+			<real>0.1</real>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>1</integer>
+			<key>key</key>
+			<string>ringY</string>
+			<key>label</key>
+			<string>Lên / xuống</string>
+			<key>max</key>
+			<integer>10</integer>
+			<key>min</key>
+			<integer>-10</integer>
+			<key>step</key>
+			<real>0.1</real>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>1</integer>
+			<key>key</key>
+			<string>ringDW</string>
+			<key>label</key>
+			<string>Rộng thêm</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>-20</integer>
+			<key>step</key>
+			<real>0.1</real>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>cellClass</key>
+			<string>HTPNStepperCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>jump</key>
+			<integer>1</integer>
+			<key>key</key>
+			<string>ringDH</string>
+			<key>label</key>
+			<string>Cao thêm</string>
+			<key>max</key>
+			<integer>10</integer>
+			<key>min</key>
+			<integer>-10</integer>
+			<key>step</key>
+			<real>0.1</real>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Vòng sáng Dynamic Island</string>
+</dict>
+</plist>

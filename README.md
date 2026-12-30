@@ -13,6 +13,7 @@ Tweak thanh trạng thái cho iOS 15–16 (rootless, Dopamine).
 - Bảng màu RGB 0–255; quét dung lượng mỗi 1–240 phút
 - Biểu tượng trạng thái: khoá xoay, Bluetooth, định vị, báo thức, tập trung, máy bay, VPN, nguồn điện thấp
 - Cử chỉ trên thanh trạng thái (trái / phải, chạm từng ô) với 43 hành động
+- Vòng sáng quanh Dynamic Island (iPhone 14 Pro / Pro Max): 4 bộ màu, đứng yên để đỡ tốn pin, chỉ quay khi có thông báo hoặc đang sạc
 - Tự ngừng khi tắt màn hình để tiết kiệm pin
 
 ## Build

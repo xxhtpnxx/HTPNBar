@@ -8,6 +8,7 @@
 #define HTPN_GLYPH_CLASS HTPNPrefsBatteryGlyph
 #import "../HTPNBatteryGlyph.h"
 #import "../HTPNNetBadge.h"
+#import "../HTPNRingColors.h"
 
 #pragma mark - Tien ich
 
@@ -752,6 +753,11 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     [self reloadSpecifiers];
 }
 
+// SpringBoard cho vong sang quay thu vai vong
+- (void)testRing {
+    notify_post(kHTPNNotifyRing);
+}
+
 - (void)respring {
     pid_t pid;
     const char *args[] = {"killall", "SpringBoard", NULL};
@@ -1054,6 +1060,77 @@ static UIImage *HTPNRowIcon(NSString *sf, NSString *hex, CGFloat size) {
     NSNumber *idx = [spec propertyForKey:@"netIndex"];
     if (!idx) return;
     HTPNSave(@{@"netStyle": idx});
+    [self reloadSpecifiers];
+}
+
+@end
+
+#pragma mark - Chon bo mau vong sang co hinh xem truoc
+
+@interface HTPNRingPicker : HTPNBaseController
+@end
+
+@implementation HTPNRingPicker
+
+- (NSArray *)specifiers {
+    if (!_specifiers) {
+        NSMutableArray *a = [NSMutableArray array];
+        PSSpecifier *g = [PSSpecifier groupSpecifierWithName:@"Chọn bộ màu"];
+        [g setProperty:@"Nếu hay dùng app nền trắng, nên chọn Cầu vồng rực hoặc tăng độ sáng để dễ thấy hơn." forKey:@"footerText"];
+        [a addObject:g];
+        NSArray *names = HTPNRingNames();
+        for (NSInteger i = 0; i < (NSInteger)names.count; i++)
+            [a addObject:[self buttonNamed:names[i] action:@selector(selectRing:) props:@{@"ringIndex": @(i)}]];
+        _specifiers = a;
+    }
+    return _specifiers;
+}
+
+- (UIImage *)previewFor:(NSInteger)idx {
+    CGSize size = CGSizeMake(96, 40);
+    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:size];
+    return [r imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [[UIColor colorWithWhite:0.16 alpha:1] setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height) cornerRadius:10] fill];
+        CGRect o = CGRectMake(12, 9, 72, 22);
+        CGContextSaveGState(ctx.CGContext);
+        [[UIBezierPath bezierPathWithRoundedRect:o cornerRadius:11] addClip];
+        CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+        CGGradientRef gr = CGGradientCreateWithColors(cs, (__bridge CFArrayRef)HTPNCG(HTPNRingColors(idx)), NULL);
+        CGContextDrawLinearGradient(ctx.CGContext, gr, CGPointMake(CGRectGetMinX(o), 0), CGPointMake(CGRectGetMaxX(o), 0), 0);
+        CGGradientRelease(gr);
+        CGColorSpaceRelease(cs);
+        CGContextRestoreGState(ctx.CGContext);
+        [UIColor.blackColor setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectInset(o, 2.5, 2.5) cornerRadius:8.5] fill];
+    }];
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
+    UITableViewCell *cell = [super tableView:tv cellForRowAtIndexPath:ip];
+    PSSpecifier *spec = [self specifierAtIndex:[self indexForIndexPath:ip]];
+    NSNumber *idx = [spec propertyForKey:@"ringIndex"];
+    if (idx) {
+        id cur = HTPNRead(@"ringPalette");
+        NSInteger now = [cur respondsToSelector:@selector(integerValue)] ? [cur integerValue] : 0;
+        cell.imageView.image = [self previewFor:idx.integerValue];
+        cell.accessoryView = nil;
+        cell.accessoryType = idx.integerValue == now ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+        cell.textLabel.textColor = UIColor.labelColor;
+    }
+    return cell;
+}
+
+- (CGFloat)tableView:(UITableView *)tv heightForRowAtIndexPath:(NSIndexPath *)ip {
+    PSSpecifier *spec = [self specifierAtIndex:[self indexForIndexPath:ip]];
+    if ([spec propertyForKey:@"ringIndex"]) return 56;
+    return [super tableView:tv heightForRowAtIndexPath:ip];
+}
+
+- (void)selectRing:(PSSpecifier *)spec {
+    NSNumber *idx = [spec propertyForKey:@"ringIndex"];
+    if (!idx) return;
+    HTPNSave(@{@"ringPalette": idx});
     [self reloadSpecifiers];
 }
 
