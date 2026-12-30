@@ -2,6 +2,7 @@
 // Binh thuong dung yen (khong animation nao chay); chi quay vai giay khi co thong bao, hoac suot luc dang sac.
 #pragma once
 #import "HTPNRingColors.h"
+#include <substrate.h>   // Logos chen khai bao MSHookMessageEx sau file nay nen phai tu khai bao
 
 static char kRingKey;
 static BOOL gRingLocked = NO, gRingDim = NO;
