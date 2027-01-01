@@ -380,8 +380,18 @@ static void HTPNStopTimers(void) {
 static void HTPNStartTimers(void) {
     HTPNStopTimers();
     HTPNCollect();
-    gInfoTimer = [NSTimer scheduledTimerWithTimeInterval:60 repeats:YES block:^(NSTimer *t) { HTPNCollect(); }];
-    gInfoTimer.tolerance = 10;
+    // Doc pin moi 15s (de cong suat sac W cap nhat song hon)
+    gInfoTimer = [NSTimer scheduledTimerWithTimeInterval:15 repeats:YES block:^(NSTimer *t) { HTPNCollect(); }];
+    gInfoTimer.tolerance = 3;
+    // Cam/rut sac hay doi % -> doc lai ngay (vien doi sang W tuc thi)
+    UIDevice.currentDevice.batteryMonitoringEnabled = YES;
+    static BOOL obs = NO;
+    if (!obs) {
+        obs = YES;
+        for (NSString *nm in @[UIDeviceBatteryStateDidChangeNotification, UIDeviceBatteryLevelDidChangeNotification])
+            [[NSNotificationCenter defaultCenter] addObserverForName:nm object:nil queue:[NSOperationQueue mainQueue]
+                usingBlock:^(NSNotification *n) { HTPNCollect(); }];
+    }
     // Moi dau phut ve lai (gio tu hien o man hinh khoa)
     NSTimeInterval now = [NSDate date].timeIntervalSinceReferenceDate;
     NSDate *next = [NSDate dateWithTimeIntervalSinceReferenceDate:floor(now / 60) * 60 + 60.2];
