@@ -613,9 +613,11 @@ static UIColor *HTPNBatteryColor(void) {
     if (rightSide) {
         if (!INFO_VALID) return @[@"⚡--", @"--°C", @"-- %"];
         // Dang sac: vien "so lan sac" doi thanh cong suat sac (W); rut sac thi ve lai so lan sac
+        UIDeviceBatteryState bst = UIDevice.currentDevice.batteryState;
+        BOOL charging = (INFO2_AMP > 0) || bst == UIDeviceBatteryStateCharging || bst == UIDeviceBatteryStateFull;
         NSString *first;
-        if (INFO2_AMP > 0 && INFO2_VOLT > 0) {
-            double w = INFO2_VOLT / 1000.0 * INFO2_AMP / 1000.0;
+        if (charging && INFO2_VOLT > 0 && INFO2_AMP != 0) {
+            double w = INFO2_VOLT / 1000.0 * abs(INFO2_AMP) / 1000.0;
             first = [NSString stringWithFormat:@"⚡%.1fW", w];
         } else {
             first = [NSString stringWithFormat:@"⚡%u", INFO_CYCLES];
