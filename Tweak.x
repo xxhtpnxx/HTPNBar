@@ -602,7 +602,15 @@ static UIColor *HTPNBatteryColor(void) {
 - (NSArray<NSString *> *)textsRight:(BOOL)rightSide {
     if (rightSide) {
         if (!INFO_VALID) return @[@"⚡--", @"--°C", @"-- %"];
-        return @[[NSString stringWithFormat:@"⚡%u", INFO_CYCLES],
+        // Dang sac: vien "so lan sac" doi thanh cong suat sac (W); rut sac thi ve lai so lan sac
+        NSString *first;
+        if (INFO2_AMP > 0 && INFO2_VOLT > 0) {
+            double w = INFO2_VOLT / 1000.0 * INFO2_AMP / 1000.0;
+            first = [NSString stringWithFormat:@"⚡%.1fW", w];
+        } else {
+            first = [NSString stringWithFormat:@"⚡%u", INFO_CYCLES];
+        }
+        return @[first,
                  [NSString stringWithFormat:@"%.1f°C", INFO_TEMP],
                  [NSString stringWithFormat:@"%u %%", INFO_HEALTH]];
     }
@@ -1910,15 +1918,23 @@ static UIStackView *gWeatherCol = nil;
     UIView *g7 = [self chip:@"Nhiệt độ" value:INFO_VALID ? [NSString stringWithFormat:@"%.1f°", INFO_TEMP] : dash color:HTPNColor(0xEF9F27)];
     NSString *vv = INFO2_VOLT > 0 ? [NSString stringWithFormat:@"%.2f V", INFO2_VOLT / 1000.0] : dash;
     UIView *g8 = [self chip:@"Điện áp" value:vv color:UIColor.whiteColor];
+    BOOL chg = INFO2_AMP > 0;
+    double watts = INFO2_VOLT > 0 ? (INFO2_VOLT / 1000.0 * abs(INFO2_AMP) / 1000.0) : 0;
+    NSString *wStr = (INFO2_VOLT > 0 && INFO2_AMP != 0) ? [NSString stringWithFormat:@"%.1f W", watts] : dash;
+    UIView *g9 = [self chip:(chg ? @"Công suất sạc" : @"Công suất") value:wStr color:(chg ? ring : UIColor.whiteColor)];
+    NSString *aStr = INFO2_AMP != 0 ? [NSString stringWithFormat:@"%d mA", abs(INFO2_AMP)] : dash;
+    UIView *g10 = [self chip:@"Dòng" value:aStr color:UIColor.whiteColor];
     UIStackView *r1 = [[UIStackView alloc] initWithArrangedSubviews:@[g1, g2]];
     UIStackView *r2 = [[UIStackView alloc] initWithArrangedSubviews:@[g3, g4]];
     UIStackView *r3 = [[UIStackView alloc] initWithArrangedSubviews:@[g5, g6]];
     UIStackView *r4 = [[UIStackView alloc] initWithArrangedSubviews:@[g7, g8]];
-    for (UIStackView *rr in @[r1, r2, r3, r4]) { rr.spacing = 8; rr.distribution = UIStackViewDistributionFillEqually; }
+    UIStackView *r5 = [[UIStackView alloc] initWithArrangedSubviews:@[g9, g10]];
+    for (UIStackView *rr in @[r1, r2, r3, r4, r5]) { rr.spacing = 8; rr.distribution = UIStackViewDistributionFillEqually; }
     [col addArrangedSubview:r1];
     [col addArrangedSubview:r2];
     [col addArrangedSubview:r3];
     [col addArrangedSubview:r4];
+    [col addArrangedSubview:r5];
     #undef MAHV
     return col;
 }
