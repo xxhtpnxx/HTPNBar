@@ -618,7 +618,7 @@ static UIColor *HTPNBatteryColor(void) {
         NSString *first;
         if (charging && INFO2_VOLT > 0 && INFO2_AMP != 0) {
             double w = INFO2_VOLT / 1000.0 * abs(INFO2_AMP) / 1000.0;
-            first = [NSString stringWithFormat:@"⚡%.1fW", w];
+            first = [NSString stringWithFormat:@"⚡%.0fW", w];   // W nguyen cho gon, khoi thut sau Dynamic Island
         } else {
             first = [NSString stringWithFormat:@"⚡%u", INFO_CYCLES];
         }
