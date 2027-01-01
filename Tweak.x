@@ -51,6 +51,10 @@ static char kLeftKey, kRightKey, kSpeedKey, kPctKey, kGlyphKey, kIconsKey, kIcon
 #define INFO2_CURRENT (unsigned)((INFO2 >> 16) & 0xFFFF)
 #define INFO2_VOLT    (unsigned)((INFO2 >> 32) & 0xFFFF)
 #define INFO2_AMP     ((int)((INFO2 >> 48) & 0xFFFF) - 32768)
+#define INFO3         gS[S_INFO3]
+#define INFO3_WATTS   (unsigned)(INFO3 & 0xFFFF)
+#define INFO3_AMP     (unsigned)((INFO3 >> 16) & 0xFFFF)
+#define INFO3_VOLT    (unsigned)((INFO3 >> 32) & 0xFFFF)
 
 static void HTPNReadAll(void) { for (int i = 0; i < S_COUNT; i++) gS[i] = HTPNGetState(i); }
 static void HTPNSetLocal(int i, uint64_t v) { gS[i] = v; HTPNSetState(i, v); }
@@ -237,6 +241,7 @@ static NSNumber *HTPNNum(NSDictionary *d, NSString *key) {
 static CFAbsoluteTime gLastStorageScan = 0;
 static uint64_t gStorageGB = 0;
 static uint64_t gInfo2 = 0;
+static uint64_t gInfo3 = 0;
 
 static void HTPNCollect(void) {
     uint64_t storage = 0, cycles = 0, temp = 0, health = 0;
@@ -271,14 +276,28 @@ static void HTPNCollect(void) {
             uint64_t mv     = volt ? MIN(0xFFFFLL, llabs(volt.longLongValue)) : 0;
             long long a     = amp ? MAX(-32768LL, MIN(32767LL, amp.longLongValue)) : 0;
             gInfo2 = (design & 0xFFFF) | ((curr & 0xFFFF) << 16) | ((mv & 0xFFFF) << 32) | (((uint64_t)(a + 32768) & 0xFFFF) << 48);
+            // Cong suat bo sac tu he thong (chinh xac hon tinh V*I tu dong pin)
+            uint64_t aw = 0, aa = 0, av = 0;
+            NSDictionary *ad = [d[@"AdapterDetails"] isKindOfClass:NSDictionary.class] ? d[@"AdapterDetails"] : nil;
+            if (ad) {
+                NSNumber *w = HTPNNum(ad, @"Watts");
+                NSNumber *ac = HTPNNum(ad, @"Current");
+                NSNumber *avn = HTPNNum(ad, @"Voltage") ?: HTPNNum(ad, @"AdapterVoltage");
+                aa = ac ? MIN(0xFFFFLL, llabs(ac.longLongValue)) : 0;
+                av = avn ? MIN(0xFFFFLL, llabs(avn.longLongValue)) : 0;
+                if (w && w.intValue > 0) aw = MIN(0xFFFFLL, (uint64_t)w.unsignedIntValue);
+                else if (aa && av) aw = MIN(0xFFFFLL, (uint64_t)llround(av / 1000.0 * aa / 1000.0));
+            }
+            gInfo3 = (aw & 0xFFFF) | ((aa & 0xFFFF) << 16) | ((av & 0xFFFF) << 32);
         }
         IOObjectRelease(svc);
     }
     uint64_t s = (storage & 0xFFFF) | ((cycles & 0xFFFF) << 16) | ((temp & 0xFFF) << 32)
                | ((health & 0xFF) << 44) | (1ULL << 52);
-    if (s == gS[S_INFO] && gInfo2 == gS[S_INFO2]) return;
+    if (s == gS[S_INFO] && gInfo2 == gS[S_INFO2] && gInfo3 == gS[S_INFO3]) return;
     HTPNSetLocal(S_INFO, s);
     HTPNSetLocal(S_INFO2, gInfo2);
+    HTPNSetLocal(S_INFO3, gInfo3);
     notify_post(kHTPNNotifyUpdate);
 }
 
@@ -580,6 +599,16 @@ static UIColor *HTPNBatteryColor(void) {
 }
 @end
 
+// Cong suat sac (W): uu tien cong suat bo sac tu he thong; neu khong co thi tinh V*I tu pin (chan gia tri phi ly)
+static double HTPNChargeWatts(void) {
+    if (INFO3_WATTS > 0) return (double)INFO3_WATTS;
+    if (INFO2_VOLT > 0 && INFO2_AMP != 0) {
+        double vi = INFO2_VOLT / 1000.0 * abs(INFO2_AMP) / 1000.0;
+        if (vi > 0 && vi <= 60) return vi;   // iPhone thuc te <= ~45W, >60W la doc sai
+    }
+    return 0;
+}
+
 @interface HTPNBarView : UIView
 @property (nonatomic, assign) BOOL rightSide;
 @property (nonatomic, assign) CGFloat pillHeight;
@@ -615,13 +644,12 @@ static UIColor *HTPNBatteryColor(void) {
         // Dang sac: vien "so lan sac" doi thanh cong suat sac (W); rut sac thi ve lai so lan sac
         UIDeviceBatteryState bst = UIDevice.currentDevice.batteryState;
         BOOL charging = (INFO2_AMP > 0) || bst == UIDeviceBatteryStateCharging || bst == UIDeviceBatteryStateFull;
+        double w = HTPNChargeWatts();
         NSString *first;
-        if (charging && INFO2_VOLT > 0 && INFO2_AMP != 0) {
-            double w = INFO2_VOLT / 1000.0 * abs(INFO2_AMP) / 1000.0;
+        if (charging && w > 0)
             first = [NSString stringWithFormat:@"⚡%.0fW", w];   // W nguyen cho gon, khoi thut sau Dynamic Island
-        } else {
+        else
             first = [NSString stringWithFormat:@"⚡%u", INFO_CYCLES];
-        }
         return @[first,
                  [NSString stringWithFormat:@"%.1f°C", INFO_TEMP],
                  [NSString stringWithFormat:@"%u %%", INFO_HEALTH]];
@@ -1930,9 +1958,10 @@ static UIStackView *gWeatherCol = nil;
     UIView *g7 = [self chip:@"Nhiệt độ" value:INFO_VALID ? [NSString stringWithFormat:@"%.1f°", INFO_TEMP] : dash color:HTPNColor(0xEF9F27)];
     NSString *vv = INFO2_VOLT > 0 ? [NSString stringWithFormat:@"%.2f V", INFO2_VOLT / 1000.0] : dash;
     UIView *g8 = [self chip:@"Điện áp" value:vv color:UIColor.whiteColor];
-    BOOL chg = INFO2_AMP > 0;
-    double watts = INFO2_VOLT > 0 ? (INFO2_VOLT / 1000.0 * abs(INFO2_AMP) / 1000.0) : 0;
-    NSString *wStr = (INFO2_VOLT > 0 && INFO2_AMP != 0) ? [NSString stringWithFormat:@"%.1f W", watts] : dash;
+    UIDeviceBatteryState pbst = UIDevice.currentDevice.batteryState;
+    BOOL chg = INFO2_AMP > 0 || pbst == UIDeviceBatteryStateCharging || pbst == UIDeviceBatteryStateFull;
+    double watts = HTPNChargeWatts();
+    NSString *wStr = watts > 0 ? [NSString stringWithFormat:@"%.1f W", watts] : dash;
     UIView *g9 = [self chip:(chg ? @"Công suất sạc" : @"Công suất") value:wStr color:(chg ? ring : UIColor.whiteColor)];
     NSString *aStr = INFO2_AMP != 0 ? [NSString stringWithFormat:@"%d mA", abs(INFO2_AMP)] : dash;
     UIView *g10 = [self chip:@"Dòng" value:aStr color:UIColor.whiteColor];

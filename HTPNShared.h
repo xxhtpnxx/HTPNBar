@@ -60,6 +60,7 @@ enum {
     S_SPEED,                 // KB/s xuong | KB/s len << 32
     S_ICONSTATE,             // bit: 0 xoay, 1 bluetooth, 2 dinh vi, 3 bao thuc, 4 tap trung, 5 may bay, 6 VPN, 7 tiet kiem pin
     S_INFO2,                 // design mAh | current mAh <<16 | voltage mV <<32 | (amperage+32768) <<48
+    S_INFO3,                 // cong suat bo sac (W) tu AdapterDetails | amperage bo sac mA <<16 | voltage bo sac mV <<32
     S_COUNT
 };
 
